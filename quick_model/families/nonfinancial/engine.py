@@ -261,6 +261,9 @@ class NonFinancialEngine(PeriodEngine):
             for line in NEGATIVE_CHECK:
                 if c[line] < -tol:
                     out.append(Issue("error", "negative_balance", None, line, p, f"{line} âm: {c[line]:,.0f}"))
+            if abs(c["fixed_assets"]) <= tol and c["depreciation"] > tol and c["capex"] >= -tol:
+                out.append(Issue("warning", "dep_capped", "ppe", "fixed_assets", p,
+                                 "TSCĐ về 0: khấu hao bị chặn ở giá trị còn lại (tỷ lệ khấu hao cao so với capex); xem lại tỷ lệ khấu hao và capex"))
             if c["funding_gap"] > tol:
                 out.append(Issue("warning", "funding_gap", "debt", "funding_gap", p,
                                  f"Thiếu hụt vốn {c['funding_gap']:,.0f} VND (tiền cuối kỳ {c['cash_close']:,.0f}); "

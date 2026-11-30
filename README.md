@@ -1,10 +1,15 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.6.8** (chốt 27/11/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.6.9** (chốt 30/11/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.6.9 (so với v2.6.8)
+
+- **Sửa lỗi tài sản cố định âm (HHS; 23 doanh nghiệp từng bị chặn).** Khấu hao không vượt giá trị còn lại (TSCĐ đầu kỳ + capex); nếu bị chặn, TSCĐ về 0 và có cảnh báo `dep_capped`. Capex/doanh thu mặc định có sàn 0: năm bán ròng tài sản (capex âm) không còn làm mốc đầu của đường mặc định (ghi `floored_periods` trong cơ sở default).
+- Doanh nghiệp đang chạy bình thường không đổi kết quả do thay đổi khấu hao; chỉ các mã có capex mặc định âm thay đổi do sàn 0. Không đổi cấu trúc API.
 
 ## v2.6.8 (so với v2.6.7)
 
@@ -60,7 +65,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.6.8/
+acbs_quick_model_v2.6.9/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -147,7 +152,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.6.8"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.6.9"`.
 - L1 phi tài chính đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 

@@ -41,6 +41,7 @@ Bảng cân đối cân về toán học vẫn có thể không khả thi về k
 |---|---|
 | `unbalanced`, `negative_balance`, `unowned_line`, `unmapped_balance`, `CAL-03` | Lỗi chặn: bảng cân đối lệch, số dư âm, dòng thiếu phương pháp, doanh thu không tính được |
 | `funding_gap` | Thiếu vốn sau khi vay tự động: kịch bản không khả thi |
+| `dep_capped` | TSCĐ về 0: khấu hao bị chặn ở giá trị còn lại (tỷ lệ khấu hao cao so với capex); cảnh báo, không chặn kết quả |
 | `negative_fcf`, `negative_gross_profit`, `negative_npat` | Tín hiệu cần xem; không phải lỗi |
 | `default_out_of_range` | Giả định tự tính nằm ngoài miền hợp lệ (chỉ cảnh báo) |
 | `volatile_history`, `blank_balance` | Lịch sử biến động mạnh; số dư trống |

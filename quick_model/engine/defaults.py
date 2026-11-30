@@ -289,6 +289,8 @@ def _converge_default(aid, series, formula, d, origin, horizon, annual, paths, p
         basis["note"] = "Không có mẫu lịch sử hợp lệ trong cửa sổ neo."
         return AssumptionValue(aid, (None,) * horizon, "needs_input", basis)
     anchors, path, values, used = {}, {}, [], set()
+    floor = d.get("floor")
+    floored: list[str] = []
     if fixed_anchor is not None:
         anchors["all"] = fixed_anchor
     for i in range(horizon):
@@ -314,12 +316,21 @@ def _converge_default(aid, series, formula, d, origin, horizon, annual, paths, p
             start, src = anchor, None
         if anchor is None:
             anchor = start
+        if floor is not None:  # v2.6.9: sàn khai báo trong template (vd capex/doanh thu ≥ 0: năm bán ròng tài sản không làm mốc đầu)
+            if start < floor or anchor < floor:
+                floored.append(p)
+            start, anchor = max(start, floor), max(anchor, floor)
         w = min(1.0, (i / per_year) / fade) if fade > 0 else 1.0
         v = start + (anchor - start) * w
         values.append(v)
         used.add(src) if src else None
         path[p] = {"start_period": src, "start": start, "anchor": anchor, "weight": w, "value": v}
     basis["path"] = path
+    if floor is not None:
+        basis["floor"] = floor
+        if floored:
+            basis["floored_periods"] = floored
+            basis["floor_note"] = f"Mức thực tế hoặc mức neo thấp hơn sàn {floor:g}: dùng sàn (đã khai báo trong template)."
     basis["anchors"] = anchors
     basis["used_periods"] = sorted(x for x in used if x)
     first = next(iter(path.values()))

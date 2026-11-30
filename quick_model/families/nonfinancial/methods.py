@@ -229,13 +229,16 @@ class CapexIntensity(PpeMethod):
         fa, cip = bal["fixed_assets"], bal["cip"]
         dep = P.rate_on_balance(max(0.0, fa + cip), at["depreciation_rate"], ctx.days)
         capex = P.ratio_of(v["net_revenue"], at["capex_to_revenue"])
+        # v2.6.9: khấu hao không vượt giá trị còn lại (TSCĐ đầu kỳ + capex); dở dang nằm trong cơ sở tính nhưng không được kết chuyển
+        # nên tỷ lệ khấu hao cao có thể làm TSCĐ âm. Khi bị chặn, TSCĐ về 0 và output_checks ghi cảnh báo `dep_capped`.
+        dep = min(dep, max(0.0, fa + capex))
         new["fixed_assets"] = fa + capex - dep
         new["cip"] = cip
         v["cip_transfer"] = 0.0
         v["gross_cost"] = float("nan")
         v["depreciation"] = dep
         v["capex"] = -capex
-        ctx.trace("depreciation", "Tỷ lệ khấu hao năm × (TSCĐ + dở dang) đầu kỳ × ngày / 365",
+        ctx.trace("depreciation", "Tỷ lệ khấu hao năm × (TSCĐ + dở dang) đầu kỳ × ngày / 365, tối đa bằng TSCĐ đầu kỳ + capex",
                   lambda d: d["rate"] * max(0.0, d["base"]) * d["days"] / Y,
                   ctx.a("depreciation_rate", "Tỷ lệ khấu hao năm", "ratio_annual", ("metric", "depreciation_rate"),
                         key="rate"),

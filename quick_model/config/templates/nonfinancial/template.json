@@ -1019,7 +1019,8 @@
         "metric": "capex_to_revenue",
         "stat": "converge",
         "start": "latest",
-        "favourable": "low"
+        "favourable": "low",
+        "floor": 0.0
       },
       "auto_balance": {
         "direction": "decrease",
