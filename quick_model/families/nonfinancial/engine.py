@@ -38,6 +38,7 @@ SUBTOTALS = {
     "net_cash_flow": ((1, "cfo"), (1, "cfi"), (1, "cff")),
 }
 
+FUNDING_GAP_MATERIAL = 0.10  # thiếu vốn > 10% tổng tài sản mới là cảnh báo; nhỏ hơn thì vay ngắn hạn thông thường bù được (owner 2026-12-01)
 NEGATIVE_CHECK = ("trade_receivables", "inventories", "trade_payables", "prepayments_to_suppliers",
                   "advances_from_customers", "fixed_assets", "cip", "st_borrowings", "lt_borrowings",
                   "bonus_welfare_fund")
@@ -265,9 +266,15 @@ class NonFinancialEngine(PeriodEngine):
                 out.append(Issue("warning", "dep_capped", "ppe", "fixed_assets", p,
                                  "TSCĐ về 0: khấu hao bị chặn ở giá trị còn lại (tỷ lệ khấu hao cao so với capex); xem lại tỷ lệ khấu hao và capex"))
             if c["funding_gap"] > tol:
-                out.append(Issue("warning", "funding_gap", "debt", "funding_gap", p,
-                                 f"Thiếu hụt vốn {c['funding_gap']:,.0f} VND (tiền cuối kỳ {c['cash_close']:,.0f}); "
-                                 "kịch bản không khả thi nếu không có nguồn tài trợ khai báo"))
+                ratio = c["funding_gap"] / max(abs(c["total_assets"]), 1.0)
+                if ratio > FUNDING_GAP_MATERIAL:  # thiếu vốn đáng kể: cảnh báo
+                    out.append(Issue("warning", "funding_gap", "debt", "funding_gap", p,
+                                     f"Thiếu hụt vốn {c['funding_gap']:,.0f} VND = {ratio:.0%} tổng tài sản (tiền cuối kỳ {c['cash_close']:,.0f}); "
+                                     "kịch bản không khả thi nếu không có nguồn tài trợ khai báo"))
+                else:  # thiếu vốn nhỏ: vay vốn lưu động ngắn hạn thông thường đủ bù, chỉ ghi nhận
+                    out.append(Issue("info", "funding_gap_minor", "debt", "funding_gap", p,
+                                     f"Thiếu hụt vốn nhỏ {c['funding_gap']:,.0f} VND = {ratio:.1%} tổng tài sản (dưới ngưỡng {FUNDING_GAP_MATERIAL:.0%}): "
+                                     "có thể bù bằng vay ngắn hạn thông thường"))
             if c["gross_profit"] < 0:
                 out.append(Issue("warning", "negative_gross_profit", "cogs", "gross_profit", p, "Lợi nhuận gộp âm"))
             if c["npat"] < 0:
@@ -292,7 +299,8 @@ class NonFinancialEngine(PeriodEngine):
             "frequency": s.frequency,
         }
         if values is None:
-            st.update(balanced=None, cash_reconciled=None, feasible=None, funding_gap_max=None,
+            st.update(balanced=None, cash_reconciled=None, feasible=None, funding_gap_max=None, funding_gap_material=None,
+                      funding_gap_ratio_max=None, first_material_gap_period=None,
                       first_gap_period=None, publishable=False, auto_funding_max=None)
             return st
         fc = values.iloc[:, 1:]
@@ -304,6 +312,10 @@ class NonFinancialEngine(PeriodEngine):
         st["funding_gap_max"] = float(gaps.max())
         st["first_gap_period"] = next((p for p, g in gaps.items() if g > tol), None)
         st["feasible"] = st["first_gap_period"] is None
+        ratio = (gaps / fc.loc["total_assets"].abs().clip(lower=1.0))
+        st["funding_gap_ratio_max"] = float(ratio.max())  # thiếu hụt lớn nhất / tổng tài sản cùng kỳ
+        st["first_material_gap_period"] = next((p for p, r in ratio.items() if gaps[p] > tol and r > FUNDING_GAP_MATERIAL), None)
+        st["funding_gap_material"] = st["first_material_gap_period"] is not None  # thiếu vốn nhỏ (< 10% tổng tài sản) không tính
         st["auto_funding_max"] = float(fc.loc["auto_outstanding"].max()) if "auto_outstanding" in fc.index else 0.0
-        st["publishable"] = (not errors) and st["balanced"] and st["cash_reconciled"] and st["feasible"]
+        st["publishable"] = (not errors) and st["balanced"] and st["cash_reconciled"] and not st["funding_gap_material"]
         return st

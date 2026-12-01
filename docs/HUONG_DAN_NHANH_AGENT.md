@@ -11,7 +11,7 @@
 | Trường | Ý nghĩa |
 |---|---|
 | `status.usable` | Có kết quả và không có lỗi chặn. **Vẫn `true` khi thiếu vốn hay LNST âm** |
-| `status.flags` | Danh sách lưu ý: `funding_gap` (thiếu vốn), `not_balanced` (bảng cân đối lệch), `negative_earnings` (LNST âm ở kỳ dự phóng) |
+| `status.flags` | Danh sách lưu ý: `funding_gap` (thiếu vốn đáng kể, trên 10% tổng tài sản với phi tài chính), `funding_gap_minor` (thiếu vốn nhỏ, có thể bỏ qua), `not_balanced` (bảng cân đối lệch), `negative_earnings` (LNST âm ở kỳ dự phóng) |
 | `status.publishable` | Chỉ `true` khi cân đối, đủ vốn và không lỗi. Dùng để quyết định **đăng ra ngoài**, không phải để quyết định chạy hay dùng |
 
 ## 3. Mẫu logic cho agent
@@ -23,6 +23,7 @@ if not st["usable"]:
     ...
 else:
     use(resp)                                   # luôn dùng được
+    # funding_gap_minor: thiếu vốn nhỏ (< 10% tổng tài sản), vay ngắn hạn thông thường bù được: không cần cảnh báo
     if "funding_gap" in st["flags"]:
         note(f"Thiếu vốn tối đa {st['funding_gap_max']:,.0f} đồng từ {st['first_gap_period']}")
     if "negative_earnings" in st["flags"]:

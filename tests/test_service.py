@@ -80,3 +80,21 @@ def test_api():
                                     "line": "toi", "period": r.json()["meta"]["forecast_years"][0]})
     assert e.status_code == 200, e.text
     assert c.post("/v1/forecast", json={"ticker": "TCB", "family": "bank", "statements": {}}).status_code == 422
+
+
+def test_small_funding_gap_is_info_only_and_material_gap_is_warning():
+    """v2.7.0 (phi tài chính): thiếu vốn dưới 10% tổng tài sản chỉ ghi nhận (info), trên ngưỡng mới là cảnh báo."""
+    from quick_model.families.nonfinancial.engine import NEGATIVE_CHECK, FUNDING_GAP_MATERIAL, NonFinancialEngine
+    assert FUNDING_GAP_MATERIAL == 0.10
+
+    def col(gap):
+        c = {l: 1.0 for l in NEGATIVE_CHECK}
+        c.update(balance_residual=0.0, cash_close=5.0, cash=5.0, funding_gap=gap, gross_profit=1.0, npat=1.0, equity_parent=1.0,
+                 cfo=1.0, cfi=-0.5, total_assets=1000.0, depreciation=1.0, capex=-1.0)
+        return c
+    out = NonFinancialEngine.output_checks(pd.DataFrame({"2026": col(50.0), "2027": col(150.0)}), ["2026", "2027"], 1.0)
+    by = {i.period: (i.code, i.severity) for i in out if i.code.startswith("funding_gap")}
+    assert by == {"2026": ("funding_gap_minor", "info"), "2027": ("funding_gap", "warning")}
+    assert S._flags({"feasible": False, "funding_gap_material": False}, []) == ["funding_gap_minor"]
+    assert S._flags({"feasible": False, "funding_gap_material": True}, []) == ["funding_gap"]
+    assert S._flags({"feasible": False}, []) == ["funding_gap"]  # ngân hàng: chưa phân mức, giữ như cũ

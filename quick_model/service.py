@@ -25,7 +25,7 @@ from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.6.9"
+MODEL_VERSION = "L1 v2.7.0"
 FAMILIES = ("nonfinancial", "bank")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "bank": ("INCOME_STATEMENT", "BALANCE_SHEET")}
@@ -36,8 +36,10 @@ DISCLAIMER = "Mô hình L1 tự động, không phải khuyến nghị đầu t�
 def _flags(status: dict, issues) -> list[str]:
     """Cờ lưu ý cho agent (không chặn kết quả): thiếu vốn, bảng cân đối lệch, LNST âm ở kỳ dự phóng."""
     flags = []
-    if status.get("feasible") is False:
-        flags.append("funding_gap")
+    if status.get("funding_gap_material") is True or (status.get("funding_gap_material") is None and status.get("feasible") is False):
+        flags.append("funding_gap")  # thiếu vốn đáng kể (> 10% tổng tài sản với phi tài chính)
+    elif status.get("feasible") is False:
+        flags.append("funding_gap_minor")  # thiếu vốn nhỏ: vay ngắn hạn thông thường bù được, không phải cảnh báo
     if status.get("balanced") is False:
         flags.append("not_balanced")
     if any(i.code == "negative_npat" for i in issues):

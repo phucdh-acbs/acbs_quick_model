@@ -264,12 +264,13 @@ Kịch bản gốc quý (nhãn `"2026Q2"`) không chạy (`frequency_unavailable
 | Lỗi chặn | `negative_balance` | Phải thu, tồn kho, phải trả, … âm |
 | Lỗi chặn | `unowned_line`, `unmapped_balance` | Dòng BS không có method ghi, mã nguồn chưa map |
 | Lỗi chặn | CAL-03 | Doanh thu L1 không tính được |
-| Cảnh báo | `funding_gap` | Thiếu vốn sau cân nguồn: kịch bản không khả thi |
+| Cảnh báo | `funding_gap` | Thiếu vốn đáng kể sau cân nguồn (> 10% tổng tài sản cùng kỳ): kịch bản không khả thi |
+| Thông tin | `funding_gap_minor` | Thiếu vốn nhỏ (≤ 10% tổng tài sản): vay vốn lưu động ngắn hạn thông thường bù được; chỉ ghi nhận, không cảnh báo (v2.7.0) |
 | Cảnh báo | `negative_fcf`, `negative_gross_profit`, `negative_npat` | Tín hiệu cần xem lại, không phải lỗi. Không đặt sàn lợi nhuận hay trần tăng trưởng tùy tiện |
 | Cảnh báo | REV-10, ONE-01, AUTO-02 | Như trên |
 | Thông tin | ONE-02, AUTO-01, CON-01 | Công bố khoản bất thường, điều chỉnh tự động, kiểm thử L1 ≡ L2 |
 
-Kịch bản được gắn nhãn **có thể công bố** chỉ khi: không có lỗi, BS cân, tiền khớp, và khả thi (không funding gap).
+Kịch bản được gắn nhãn **có thể công bố** chỉ khi: không có lỗi, BS cân, tiền khớp, và không thiếu vốn đáng kể (funding gap > 10% tổng tài sản cùng kỳ; thiếu vốn nhỏ hơn được xem là vay ngắn hạn thông thường, v2.7.0). `feasible` vẫn nêu đúng có hay không có funding gap; `funding_gap_material` và `funding_gap_ratio_max` nêu mức đáng kể.
 
 **Khóa bản chốt.** `tests/test_l1_frozen.py` tính dấu vân tay của toàn bộ phần L1 (method L1, giả định L1 và
 default, `default_paths`, `one_off`, tần suất, `quarterly_engine`). Sửa bất kỳ phần nào làm test đỏ: muốn đổi L1 phải có owner duyệt, cập nhật
@@ -327,6 +328,7 @@ tài liệu này (tăng phiên bản) rồi mới cập nhật dấu vân tay.
 | 2026-11-18 | Owner giữ trọng số 0,50 / 0,15 / 0,35 và **chốt L1 v2.2** (cùng các quyết định ngân hàng trong ngày: AEY/COF chỉ theo quý, lịch sử ngắn dùng số kỳ liền trước) |
 | 2026-11-26 | Owner chốt **L1 v2.6.6**: lãi suất vay quý = lãi suất quý gần nhất. Backtest 120 DN (mẫu): lãi vay WAPE Q+1 20,1% → 14,5%, Q+2 24,6% → 21,0%, năm tới 20,3% → 17,8%; LNST WAPE giảm 0,3–0,7 điểm. Đã thử và không chọn: lãi vay trên dư nợ bình quân (hai lượt, kết quả trùng bản gốc), DT tài chính = suất sinh lợi × số dư bình quân (không tốt hơn bình quân 4 quý kể cả với số dư thực tế) |
 | 2026-11-30 | Owner duyệt **L1 v2.6.9** sau lỗi HHS (TSCĐ âm, mô hình chưa cân): (1) khấu hao ≤ giá trị còn lại, vì dở dang nằm trong cơ sở tính khấu hao nhưng không được kết chuyển nên tỷ lệ khấu hao cao làm TSCĐ âm; chỉ chặn khi sẽ âm nên không đổi kết quả doanh nghiệp đang chạy bình thường; (2) sàn 0 cho capex/doanh thu mặc định (năm bán ròng tài sản cho capex âm, mô hình từng mô phỏng bán tài sản mỗi năm). Thử trên 23 doanh nghiệp bị chặn vì TSCĐ âm: chỉ (1) cứu 22, (1)+(2) cứu 23 |
+| 2026-12-01 | Owner: thiếu vốn nhỏ (≤ 10% tổng tài sản cùng kỳ) không còn cảnh báo vì vay vốn lưu động ngắn hạn thông thường bù được; chỉ thiếu vốn lớn hơn mới là cảnh báo `funding_gap` và chặn nhãn có thể công bố. Phần nhỏ ghi `funding_gap_minor` (thông tin). Áp cho phi tài chính; ngân hàng giữ nguyên. Không đổi số dự phóng, không đổi phần L1 trong vân tay đóng băng; thư viện **v2.7.0** |
 
 ---
 Tài liệu nội bộ; cần rà soát và kiểm chứng trước khi dùng ngoài bộ phận hoặc ban hành.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Phiên bản mô hình | Thư viện **v2.6.9** (2026-11-30): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
+| Phiên bản mô hình | Thư viện **v2.7.0** (2026-12-01): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
 | Người đọc | Người vận hành, bảo trì mô hình; team IT (đóng gói thư viện/API) |
 | Tài liệu gốc | Phương pháp: `docs/L1_phi_tai_chinh.md`, `docs/thiet_ke_bank_L1.md`; kiến trúc code: `docs/kien_truc_code.md` |
 | Báo cáo kèm theo | `docs/report/Bao_cao_mo_hinh_L1_v2.6.3.pptx`; backtest: `docs/backtest/backtest_report_v2.6.7.html` (slide vẫn là bản v2.6.3) |
@@ -173,6 +173,7 @@ Thay đổi ở nhóm khác (ngân hàng, template ngành L2/L3) phải giữ `t
 | v2.6.7 | 26/11 | Ngân hàng: chi phí hoạt động dự phóng cao hơn thực tế ~10% (CIR EMA5 chậm khi CIR giảm dần) | CIR quý = trung bình 4 quý gần nhất (λ = 1) | PBT NH năm tới WAPE 17,8% → 15,2%; LNST năm tới 18,3% → 15,7%, Q+1 20,0% → 19,2% (25 NH) |
 | v2.6.8 | 27/11 | Agent của IT từ chối nhiều mã (MODEL_NOT_OK) vì thiếu vốn, dù thư viện vẫn trả kết quả; `publishable` bị hiểu là điều kiện chạy | Thêm `status.usable` (dùng được kết quả) và `status.flags` (`funding_gap`, `not_balanced`, `negative_earnings`); `publishable` giữ nghĩa công bố; thêm hướng dẫn nhanh cho agent | Không đổi số dự phóng |
 | v2.6.9 | 30/11 | HHS chạy ra TSCĐ âm, mô hình chưa cân (23 doanh nghiệp bị chặn vì TSCĐ âm): default capex âm từ năm bán ròng tài sản, khấu hao tính trên TSCĐ + dở dang nhưng trừ vào TSCĐ | Khấu hao ≤ TSCĐ đầu kỳ + capex (cảnh báo `dep_capped`); sàn 0 cho capex/doanh thu mặc định | 23/23 doanh nghiệp bị chặn vì TSCĐ âm chạy được; khấu hao chỉ chặn khi sẽ âm nên mã đang chạy bình thường không đổi; sàn 0 chỉ đổi mã có capex mặc định âm |
+| v2.7.0 | 01/12 | Cảnh báo thiếu vốn quá nhiều: thiếu vốn nhỏ (vài % tổng tài sản) vẫn bị cảnh báo và chặn nhãn công bố dù vay vốn lưu động ngắn hạn bù được | Phi tài chính: chỉ cảnh báo `funding_gap` khi thiếu > 10% tổng tài sản; phần nhỏ ghi `funding_gap_minor` (thông tin) và không chặn `publishable`; thêm `funding_gap_material`, `funding_gap_ratio_max` | Không đổi số dự phóng; ngân hàng giữ nguyên |
 
 Ngân hàng: thiết kế duyệt 17 – 18/11 (EMA5 có giảm dần về 15%/13%, trần LDR, cân thanh khoản qua liên ngân hàng); dùng
 engine quý + năm từ 18/11 (AEY, COF theo quý); thu nhập ngoài lãi khác theo mức và không tự làm sạch từ 19/11.

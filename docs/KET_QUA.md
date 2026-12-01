@@ -19,11 +19,12 @@ Năm dự phóng đầu tiên = các quý đã công bố + các quý dự phón
 |---|---|
 | `ok` | Tính xong, không có lỗi chặn |
 | `usable` | **Dùng được kết quả** (v2.6.8): có dự phóng và không có lỗi chặn. Vẫn `true` khi thiếu vốn hay LNST âm |
-| `flags` | Lưu ý đi kèm: `funding_gap`, `not_balanced`, `negative_earnings` |
+| `flags` | Lưu ý đi kèm: `funding_gap` (thiếu vốn đáng kể), `funding_gap_minor` (thiếu vốn nhỏ, có thể bỏ qua), `not_balanced`, `negative_earnings` |
 | `publishable` | **Được phép công bố**: không lỗi, bảng cân đối cân, tiền khớp (phi tài chính) và không thiếu vốn |
 | `balanced`, `balance_max_residual` | Bảng cân đối cân; chênh lệch lớn nhất (VND, phải ≈ 0) |
 | `cash_reconciled` | Tiền cuối kỳ trên lưu chuyển tiền tệ khớp bảng cân đối (phi tài chính) |
 | `feasible`, `funding_gap_max`, `first_gap_period` | Có thiếu vốn sau khi vay tự động hết hạn mức không; số thiếu lớn nhất; kỳ đầu tiên thiếu |
+| `funding_gap_material`, `funding_gap_ratio_max`, `first_material_gap_period` | Phi tài chính (v2.7.0): thiếu vốn có vượt 10% tổng tài sản cùng kỳ không; tỷ lệ lớn nhất; kỳ đầu tiên vượt. `publishable` chỉ bị chặn khi `funding_gap_material = true` |
 | `auto_funding_max` | Dư nợ vay tự động lớn nhất (phi tài chính) / liên ngân hàng tự động (ngân hàng) |
 | `levels`, `mixed_levels` | Phương pháp từng khối (L1 trong gói này) |
 | `latest_published` | Quý công bố mới nhất trong dữ liệu |
@@ -40,7 +41,8 @@ Bảng cân đối cân về toán học vẫn có thể không khả thi về k
 | Mã | Ý nghĩa |
 |---|---|
 | `unbalanced`, `negative_balance`, `unowned_line`, `unmapped_balance`, `CAL-03` | Lỗi chặn: bảng cân đối lệch, số dư âm, dòng thiếu phương pháp, doanh thu không tính được |
-| `funding_gap` | Thiếu vốn sau khi vay tự động: kịch bản không khả thi |
+| `funding_gap` | Thiếu vốn đáng kể sau khi vay tự động (phi tài chính: trên 10% tổng tài sản cùng kỳ): kịch bản không khả thi |
+| `funding_gap_minor` | Thiếu vốn nhỏ (dưới 10% tổng tài sản): vay vốn lưu động ngắn hạn thông thường bù được; chỉ là thông tin (v2.7.0) |
 | `dep_capped` | TSCĐ về 0: khấu hao bị chặn ở giá trị còn lại (tỷ lệ khấu hao cao so với capex); cảnh báo, không chặn kết quả |
 | `negative_fcf`, `negative_gross_profit`, `negative_npat` | Tín hiệu cần xem; không phải lỗi |
 | `default_out_of_range` | Giả định tự tính nằm ngoài miền hợp lệ (chỉ cảnh báo) |
