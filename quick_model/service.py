@@ -25,7 +25,7 @@ from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.7.0"
+MODEL_VERSION = "L1 v2.7.1"
 FAMILIES = ("nonfinancial", "bank")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "bank": ("INCOME_STATEMENT", "BALANCE_SHEET")}
@@ -174,6 +174,10 @@ def _statement_frame(h: History, r: ForecastResult, freq: str, n_hist: int) -> p
         if not lines:
             continue
         vals = (_quarter_values if freq == FREQ_QUARTER else _period_values)(h, r, lines, n_hist)[0].reindex(lines)
+        empty = [l for l in lines if l.startswith("unclassified_") and vals.loc[l].fillna(0).abs().sum() == 0]
+        if empty:  # dòng chưa phân loại chỉ hiện khi có số dư (nguồn thiếu tài khoản con), không làm rối BS của doanh nghiệp đủ số liệu
+            lines = [l for l in lines if l not in empty]
+            vals = vals.loc[lines]
         head = pd.DataFrame({"line_id": lines, "label": r.line_meta["label_vn"].reindex(lines).fillna("").values,
                              "statement": st, "unit": [units.get(l, "VND") for l in lines]}, index=lines)
         frames.append(pd.concat([head, vals], axis=1))

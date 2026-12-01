@@ -47,6 +47,7 @@ def test_usable_and_flags_do_not_depend_on_publishable():
     r = S.forecast("HPG", "nonfinancial", folder=HPG, years=2)
     assert r.status["usable"] is True and r.status["usable"] == r.status["ok"]
     assert isinstance(r.status["flags"], list) and "publishable" in r.status
+    assert not any(str(x).startswith("unclassified_") for x in r.annual["line_id"])  # dòng chưa phân loại ẩn khi bằng 0
     json.dumps(r.to_dict()["status"])
     neg = [Issue("warning", "negative_npat", None, "npat", "2026", "LNST âm")]
     assert S._flags({"feasible": False, "balanced": True}, neg) == ["funding_gap", "negative_earnings"]

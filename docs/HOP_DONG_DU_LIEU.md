@@ -49,6 +49,8 @@ ReportFormTypeCode, SourceName, Status, CreateDate, UpdateDate`
 - **Lấy từ năm 2012** (tối thiểu 5 năm và 8 quý gần nhất; thiếu thì mô hình vẫn chạy nhưng gắn cờ mẫu yếu).
 - **Lấy đủ các kỳ**: quý (1–4), cả năm (5), lũy kế 6 và 9 tháng. Mô hình cần số cả năm để có năm gốc và số quý để
   chạy phần dự phóng theo quý.
+- **Thiếu quý riêng lẻ trong nguồn** (ví dụ quý 3 chỉ có số lũy kế 9 tháng): thư viện (từ v2.7.1) tự suy ra quý IS/CF từ số lũy kế
+  (9T − 6T, cả năm − 9T...) nếu có đủ kỳ lũy kế, nên cần giữ các dòng lũy kế 6 và 9 tháng khi truy vấn. BS không suy ra được: quý BS thiếu vẫn là khoảng trống.
 - Dữ liệu chứa nhiều mã cũng được: thư viện lọc theo `TICKER` của request.
 
 ## 4. Mẫu truy vấn (tham khảo)

@@ -101,6 +101,13 @@ def make_plan(h, origin: str, horizon: int) -> Plan:
     if int(q_years[0]) != int(origin) + 1:
         out.note = f"Quý công bố mới nhất {last} không liền năm gốc {origin}: chạy theo năm."
         return out
+    # doanh thu quý dự phóng của năm đầu cần cùng quý năm trước (gốc tăng trưởng): thiếu thì chạy theo năm, không để CAL-03 chặn
+    # (vd chuỗi quý suy ra từ số lũy kế chỉ có quý 1–2 của năm hiện hành, năm trước chỉ có số cả năm)
+    first = [q for q in quarters if fiscal_year(q) == int(q_years[0])]
+    miss = [shift_label(q, -4) for q in first if shift_label(q, -4) not in have]
+    if miss:
+        out.note = f"Thiếu số quý cùng kỳ năm trước ({', '.join(miss[:3])}{'…' if len(miss) > 3 else ''}): chạy theo năm."
+        return out
     return Plan(origin, years, last, quarters, q_years, [y for y in years if int(y) > int(q_years[-1])], actual)
 
 
@@ -406,7 +413,9 @@ def revenue_components(h, plan: Plan, rc: dict, annual_av: AssumptionValue) -> A
     R = {k: float(v) for k, v in flows[code].loc[:plan.q_origin].items() if pd.notna(v)}
     hist = [q for q in R if q <= plan.q_origin]
     n = int(rc.get("level_quarters", 2))
-    if len(hist) < n + 4 or any(shift_label(plan.q_origin, -i) not in R for i in range(n)):
+    # cần đủ lịch sử VÀ đủ các quý liền trước liên tục (n quý tính mức hiện hành và 4 quý để có cùng quý năm trước); lịch sử đứt đoạn
+    # (vd chỉ có quý 1 và 2/2023 sau quý 4/2013, năm 2022 chỉ có số cả năm) thì dùng giả định năm như trước, không báo thiếu gốc tăng trưởng
+    if len(hist) < n + 4 or any(shift_label(plan.q_origin, -i) not in R for i in range(max(n, 4))):
         return None
     w = rc.get("weights", {})
     wq, wy, wa = float(w.get("qoq", 0.5)), float(w.get("yoy", 0.15)), float(w.get("year", 0.35))

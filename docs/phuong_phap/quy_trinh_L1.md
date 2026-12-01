@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Phiên bản mô hình | Thư viện **v2.7.0** (2026-12-01): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
+| Phiên bản mô hình | Thư viện **v2.7.1** (2026-12-01): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
 | Người đọc | Người vận hành, bảo trì mô hình; team IT (đóng gói thư viện/API) |
 | Tài liệu gốc | Phương pháp: `docs/L1_phi_tai_chinh.md`, `docs/thiet_ke_bank_L1.md`; kiến trúc code: `docs/kien_truc_code.md` |
 | Báo cáo kèm theo | `docs/report/Bao_cao_mo_hinh_L1_v2.6.3.pptx`; backtest: `docs/backtest/backtest_report_v2.6.7.html` (slide vẫn là bản v2.6.3) |
@@ -174,6 +174,7 @@ Thay đổi ở nhóm khác (ngân hàng, template ngành L2/L3) phải giữ `t
 | v2.6.8 | 27/11 | Agent của IT từ chối nhiều mã (MODEL_NOT_OK) vì thiếu vốn, dù thư viện vẫn trả kết quả; `publishable` bị hiểu là điều kiện chạy | Thêm `status.usable` (dùng được kết quả) và `status.flags` (`funding_gap`, `not_balanced`, `negative_earnings`); `publishable` giữ nghĩa công bố; thêm hướng dẫn nhanh cho agent | Không đổi số dự phóng |
 | v2.6.9 | 30/11 | HHS chạy ra TSCĐ âm, mô hình chưa cân (23 doanh nghiệp bị chặn vì TSCĐ âm): default capex âm từ năm bán ròng tài sản, khấu hao tính trên TSCĐ + dở dang nhưng trừ vào TSCĐ | Khấu hao ≤ TSCĐ đầu kỳ + capex (cảnh báo `dep_capped`); sàn 0 cho capex/doanh thu mặc định | 23/23 doanh nghiệp bị chặn vì TSCĐ âm chạy được; khấu hao chỉ chặn khi sẽ âm nên mã đang chạy bình thường không đổi; sàn 0 chỉ đổi mã có capex mặc định âm |
 | v2.7.0 | 01/12 | Cảnh báo thiếu vốn quá nhiều: thiếu vốn nhỏ (vài % tổng tài sản) vẫn bị cảnh báo và chặn nhãn công bố dù vay vốn lưu động ngắn hạn bù được | Phi tài chính: chỉ cảnh báo `funding_gap` khi thiếu > 10% tổng tài sản; phần nhỏ ghi `funding_gap_minor` (thông tin) và không chặn `publishable`; thêm `funding_gap_material`, `funding_gap_ratio_max` | Không đổi số dự phóng; ngân hàng giữ nguyên |
+| v2.7.1 | 01/12 | Lỗi dữ liệu nguồn: thiếu quý riêng lẻ IS/CF nhưng có số lũy kế (BID 2025: quý 3 chỉ có số 9T) làm chuỗi quý đứt, mô hình không dự phóng được quý sau | Lớp suy ra quý từ số lũy kế (hiệu 9T − 6T, cả năm − 9T, hoặc trừ các quý đã công bố); chỉ IS/CF, theo cổ phiếu để trống, ô trống lan truyền; ghi `derived` và ghi chú `quarter_derived` | BID 2025Q3 dự phóng được; 495 quý suy ra ở 286 doanh nghiệp (chủ yếu 2012–2019 và LCTT). Cùng bản: chênh lệch ≤ 10% giữa tổng tài sản báo cáo và các dòng đã gán gom vào dòng chưa phân loại (cảnh báo `unclassified_balance`): HPG 2026Q1 và 23 doanh nghiệp khác chạy được (24/25; HPA còn thiếu tỷ lệ khấu hao); nguyên nhân là tài sản sinh học để trống 2026Q1. Backtest 81 doanh nghiệp bị ảnh hưởng: thêm 33 lần chạy ra kết quả, không mất lần nào; chạy theo quý chỉ khi đủ cùng quý năm trước |
 
 Ngân hàng: thiết kế duyệt 17 – 18/11 (EMA5 có giảm dần về 15%/13%, trần LDR, cân thanh khoản qua liên ngân hàng); dùng
 engine quý + năm từ 18/11 (AEY, COF theo quý); thu nhập ngoài lãi khác theo mức và không tự làm sạch từ 19/11.

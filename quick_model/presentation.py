@@ -254,6 +254,9 @@ def _history_values(src: pd.DataFrame, lines: list[str], periods: list[str],
         else:
             out[line] = pd.Series(float("nan"), index=periods)
             continue
+        if not terms:  # dòng không có mã nguồn (chưa phân loại): không có lịch sử
+            out[line] = pd.Series(float("nan"), index=periods)
+            continue
         vals = [src[c] * s if c in src.columns else pd.Series(float("nan"), index=periods) for s, c in terms]
         out[line] = pd.concat(vals, axis=1).sum(axis=1, min_count=1)  # tất cả trống -> trống, không thành 0
     return pd.DataFrame(out, index=periods).T.reindex(lines)

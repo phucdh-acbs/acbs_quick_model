@@ -77,6 +77,8 @@ class ForecastResult:
 
 def _parse_terms(expr: str) -> list[tuple[int, str]]:
     terms = []
+    if expr is None or str(expr).strip() in ("", "nan"):  # dòng không có mã nguồn (vd dòng chưa phân loại)
+        return terms
     for tok in str(expr).split():
         if tok[0] not in "+-" or len(tok) < 2:
             raise ValueError(f"Biểu thức mã không hợp lệ: {expr!r}")
@@ -194,6 +196,10 @@ def forecast_periods(origin: str, horizon: int) -> list[str]:
     return [shift_label(origin, i) for i in range(1, horizon + 1)]
 
 
+PARENT_FILL_MAX = 0.30  # phần chênh của nhóm cha gán cho dòng con trống chỉ khi ≤ 30% tổng tài sản (lớn hơn: nghi sai ánh xạ, vẫn chặn)
+UNCLASSIFIED_MAX = 0.10  # chênh lệch tổng so với các dòng đã gán chỉ được gom vào dòng chưa phân loại khi ≤ 10% tổng báo cáo
+
+
 class PeriodEngine(ABC):
     """Engine theo kỳ của một nhóm BCTC cho một template.
 
@@ -229,15 +235,45 @@ class PeriodEngine(ABC):
         issues, out = [], {}
         for line in bs_lines.itertuples():
             vals = [(s, row.get(c)) for s, c in line.terms]
-            if all(pd.isna(x) for _, x in vals):
+            if vals and all(pd.isna(x) for _, x in vals):
                 issues.append(Issue("info", "blank_balance", line.owner if line.owner in blocks else None, line.line_id,
                                     origin, f"{line.label_vn}: ô trống trong nguồn, số dư kỳ gốc coi là 0"))
             out[line.line_id] = sum(s * (0.0 if pd.isna(x) else float(x)) for s, x in vals)
         tol = h.policy.abs_tolerance
+        # Nhóm cha (cột parent, vd BSA1/BSA23): tổng nhóm lớn hơn các dòng con và đúng MỘT dòng con có ô nguồn trống (vd tài sản
+        # sinh học 2026Q1: BSA290/BSA294 trống nhưng đã nằm trong tổng) -> phần chênh là số dư của dòng đó (nguyên nhân đã xác định)
+        if "parent" in bs_lines.columns:
+            for pcode in sorted({p for p in bs_lines["parent"] if isinstance(p, str) and p.strip()}):
+                members = bs_lines[bs_lines["parent"] == pcode]
+                reported_p = row.get(pcode)
+                if pd.isna(reported_p):
+                    continue
+                gap = float(reported_p) - sum(out[m] for m in members["line_id"])
+                blank = [m for m in members.itertuples() if m.terms and all(pd.isna(row.get(cd)) for _, cd in m.terms)]
+                total_ref = row.get("BSA53" if pcode in ("BSA1", "BSA23") else pcode)
+                if gap > tol and len(blank) == 1 and not pd.isna(total_ref) and gap <= PARENT_FILL_MAX * abs(float(total_ref)):
+                    out[blank[0].line_id] = gap
+                    issues.append(Issue("warning", "blank_filled_from_parent", None, blank[0].line_id, origin,
+                                        f"{blank[0].label_vn}: ô trống trong nguồn nhưng tổng nhóm {pcode} ({float(reported_p):,.0f}) lớn hơn "
+                                        f"tổng các dòng con {gap:,.0f} VND ({gap / abs(float(reported_p)):.2%}): gán phần chênh cho dòng này, "
+                                        "giữ nguyên số dư các kỳ dự phóng"))
         assets, resources = self.totals(out)
-        for name, mine, code in (("tài sản", assets, "BSA53"), ("nguồn vốn", resources, "BSA96")):
+        for name, mine, code, uid in (("tài sản", assets, "BSA53", "unclassified_assets"),
+                                      ("nguồn vốn", resources, "BSA96", "unclassified_resources")):
             reported = row.get(code)
             if pd.isna(reported) or abs(mine - reported) > tol:
+                gap = None if pd.isna(reported) else float(reported) - mine
+                if uid in out and gap is not None and tol < abs(gap) <= UNCLASSIFIED_MAX * abs(float(reported)):
+                    # nguồn thiếu tài khoản con (vd 2026Q1: tài sản sinh học để trống nhưng đã nằm trong tổng): gom vào dòng
+                    # chưa phân loại, giữ nguyên số dư và công bố rõ, thay vì chặn (owner 2026-12-01)
+                    out[uid] = gap
+                    issues.append(Issue("warning", "unclassified_balance", None, uid, origin,
+                                        f"Tổng {name} {code} ({reported:,.0f}) {'lớn' if gap > 0 else 'nhỏ'} hơn tổng các dòng đã gán ({mine:,.0f}) "
+                                        f"{abs(gap):,.0f} VND ({abs(gap) / abs(float(reported)):.2%}): "
+                                        + ("tài khoản con để trống hoặc chưa gán trong nguồn" if gap > 0
+                                           else "các tài khoản con trong nguồn cộng lại vượt tổng (nguồn không khớp nội bộ)")
+                                        + "; gom vào dòng chưa phân loại, giữ nguyên số dư các kỳ dự phóng"))
+                    continue
                 issues.append(Issue("error", "unmapped_balance", None, code, origin,
                                     f"Tổng {name} theo các dòng dự phóng ({mine:,.0f}) khác {code} ({reported:,.0f}): "
                                     "có tài khoản chưa được gán method"))
@@ -251,9 +287,21 @@ class PeriodEngine(ABC):
         y = int(s.origin) + 1
         return [q for q in h.periods_by(FREQ_QUARTER) if fiscal_year(q) == y]
 
+    @staticmethod
+    def derived_quarter_notes(h) -> list[Issue]:
+        """Quý riêng lẻ không có trong nguồn, được suy ra từ số lũy kế (owner 2026-12-01): công bố từng quý."""
+        return [Issue("info", "quarter_derived", None, None, d["period"],
+                      f"{d['statement']} {d['period']} không có số quý riêng lẻ trong nguồn, suy ra = {d['from']}"
+                      + ("" if d.get("audited") else " (gồm số chưa kiểm toán)"))
+                for d in (h.provenance.get("derived_quarters") or [])]
+
     def frequency_notes(self, h, s: Scenario, plan=None) -> list[Issue]:
+        notes = self.derived_quarter_notes(h)
         if plan is None:
-            return []
+            return notes
+        return notes + self._frequency_notes(h, s, plan)
+
+    def _frequency_notes(self, h, s: Scenario, plan) -> list[Issue]:
         if plan.hybrid:
             qs = plan.actual.get(plan.q_years[0], [])
             return [Issue("info", "annual_ytd", None, None, plan.q_origin,

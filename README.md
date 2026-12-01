@@ -1,10 +1,17 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.0** (chốt 01/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.1** (chốt 01/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.1 (so với v2.7.0)
+
+- **Suy ra quý riêng lẻ thiếu của IS và CF từ số lũy kế.** Lỗi nguồn: có Q1, Q2, Q4 nhưng quý 3 chỉ có số lũy kế 9 tháng (`LENGTH_REPORT = 9`), như BID 2025, làm chuỗi quý đứt và mô hình không dự phóng được các quý sau. Nay quý thiếu được suy ra khi chỉ còn một ẩn số: quý 3 = 9T − 6T (hoặc 9T − Q1 − Q2), quý 4 = cả năm − 9T, quý 2 = 6T − Q1... Dòng suy ra có cờ `derived`, và `issues` có ghi chú `quarter_derived` (nêu công thức, và nếu gồm số chưa kiểm toán). Chỉ IS và CF (số dư BS không suy ra được); mã theo cổ phiếu (EPS) để trống; ô nguồn trống cho kết quả trống; không bao giờ ghi đè quý đã công bố. Kiểm tra `coverage` ghi mức thông tin thay vì cảnh báo cho quý đã suy ra.
+- **Chênh lệch nhỏ giữa tổng tài sản báo cáo và các dòng đã gán không còn chặn (dòng chưa phân loại).** Lỗi nguồn FIIN 2026Q1: tài sản sinh học (`BSA290`, `BSA294`) để trống nhưng đã nằm trong tổng ngắn hạn và dài hạn, làm 25 doanh nghiệp (như HPG) bị chặn `unmapped_balance`. Nay (1) nếu tổng nhóm cha (BSA1, BSA23) lớn hơn các dòng con và đúng một dòng con có ô nguồn trống, phần chênh được gán cho dòng đó (cảnh báo `blank_filled_from_parent`, chênh đến 30% tổng tài sản; nguyên nhân đã xác định); (2) chênh lệch còn lại đến 10% tổng báo cáo, hai chiều, gom vào dòng `unclassified_assets` (hoặc `unclassified_resources`; cảnh báo `unclassified_balance`). Số dư giữ nguyên các kỳ dự phóng, không ảnh hưởng dòng tiền hay lợi nhuận; ngoài các trường hợp trên vẫn là lỗi chặn. Dòng chỉ hiện trong bảng BS khi có số dư.
+- Chạy theo quý chỉ khi có đủ cùng quý năm trước của các quý dự phóng năm đầu (gốc tăng trưởng doanh thu); thiếu thì chạy theo năm như trước, không để lỗi CAL-03 chặn (xảy ra khi quý suy ra làm chuỗi quý đứt đoạn, như DTG 2023).
+- Doanh nghiệp không thiếu quý trong nguồn không đổi kết quả.
 
 ## v2.7.0 (so với v2.6.9)
 
@@ -70,7 +77,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.0/
+acbs_quick_model_v2.7.1/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -157,7 +164,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.0"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.1"`.
 - L1 phi tài chính đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 

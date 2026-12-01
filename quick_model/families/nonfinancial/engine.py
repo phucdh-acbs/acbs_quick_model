@@ -80,7 +80,7 @@ class NonFinancialEngine(PeriodEngine):
         issues += open_issues
         if plan.hybrid:
             q_open, q_issues = self.opening_balances(h, plan.q_origin)
-            issues += [i for i in q_issues if i.severity == "error"]
+            issues += [i for i in q_issues if i.severity == "error" or i.code in ("unclassified_balance", "blank_filled_from_parent")]  # công bố dòng chưa phân loại
         issues += self.frequency_notes(h, scenario, plan)
         if any(i.severity == "error" for i in issues):
             return done(None, resolved, issues)

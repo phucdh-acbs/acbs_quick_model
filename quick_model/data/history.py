@@ -4,7 +4,8 @@ Chính sách đã được chủ dự án duyệt (2026-10-28):
 - IS/CF quý: dùng đúng số quý riêng lẻ đã công bố (LENGTH_REPORT 1..4), không tự điều chỉnh
   về số cả năm đã kiểm toán; chênh lệch được báo trong các kiểm tra.
 - BS ngày 31/12: lấy dòng cả năm (LENGTH_REPORT = 5, đã kiểm toán) thay cho dòng Q4.
-- Dòng lũy kế 6M/9M không vào chuỗi quý, chỉ dùng để đối chiếu.
+- Dòng lũy kế 6M/9M không vào chuỗi quý, chỉ dùng để đối chiếu; NGOẠI LỆ (owner 2026-12-01): quý riêng lẻ IS/CF bị thiếu
+  trong nguồn (vd BID 2025: quý 3 chỉ có số 9T) được suy ra từ số lũy kế (data/derive_quarters.py), gắn `derived`, công bố trong ghi chú.
 - Giữ nguyên dấu như database: chi phí âm, tài khoản trừ âm, LCTT theo chiều tiền.
 - Ô trống giữ là NaN (trống khác 0).
 """
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from quick_model.data.derive_quarters import derive_missing_quarters
 from quick_model.data.raw_loader import RawStatement, load_raw_bundle
 from quick_model.periods import FREQ_ANNUAL, Basis, LENGTH_TO_BASIS, period_label
 
@@ -129,8 +131,16 @@ def build_history(raw: dict[str, RawStatement], ticker: str,
                   items: pd.DataFrame | None = None,
                   manifest: pd.DataFrame | None = None) -> History:
     items = load_items() if items is None else items
+    per_share = set(items.index[items["kind"] == "per_share"])
+    derived, raw_q = [], {}
+    for k, r in raw.items():  # quý riêng lẻ thiếu trong nguồn nhưng có số lũy kế: suy ra (IS, CF)
+        r2, notes = derive_missing_quarters(r, per_share)
+        raw_q[k] = r2
+        derived += notes
+    raw = raw_q
     frames = [_to_long(r, ticker, policy, items, manifest) for r in raw.values()]
     long = pd.concat(frames, ignore_index=True)
+    long["derived"] = long["derived"].map(lambda v: bool(v) if pd.notna(v) else False) if "derived" in long else False
     long = _mark_balance_series(long, policy)
     prov = {
         "ticker": ticker,
@@ -138,6 +148,7 @@ def build_history(raw: dict[str, RawStatement], ticker: str,
         "files": {st: {"path": str(r.source_file), "sha256": _sha256(r.source_file),
                        "rows_kept": len(r.frame), "rows_dropped": len(r.dropped)}
                   for st, r in raw.items()},
+        "derived_quarters": derived,
         "point_in_time": False,
         "point_in_time_note": "Mỗi kỳ chỉ có một phiên bản (bản cập nhật cuối); không tái tạo được số liệu tại thời điểm công bố.",
     }
@@ -156,6 +167,8 @@ def _to_long(r: RawStatement, ticker: str, policy: HistoryPolicy,
              items: pd.DataFrame, manifest: pd.DataFrame | None) -> pd.DataFrame:
     meta = ["record_id", "fiscal_year", "length_report", "start_date", "end_date",
             "public_date", "update_date", "is_audit"]
+    if "derived" in r.frame.columns:
+        meta.append("derived")
     long = r.frame[meta + r.codes].melt(id_vars=meta, var_name="source_code", value_name="value")
     long.insert(0, "entity", ticker)
     long.insert(1, "statement", r.statement)

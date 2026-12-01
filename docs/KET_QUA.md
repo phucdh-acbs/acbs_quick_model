@@ -40,10 +40,12 @@ Bảng cân đối cân về toán học vẫn có thể không khả thi về k
 
 | Mã | Ý nghĩa |
 |---|---|
-| `unbalanced`, `negative_balance`, `unowned_line`, `unmapped_balance`, `CAL-03` | Lỗi chặn: bảng cân đối lệch, số dư âm, dòng thiếu phương pháp, doanh thu không tính được |
+| `unbalanced`, `negative_balance`, `unowned_line`, `unmapped_balance` (chênh quá 10% tổng báo cáo), `CAL-03` | Lỗi chặn: bảng cân đối lệch, số dư âm, dòng thiếu phương pháp, doanh thu không tính được |
 | `funding_gap` | Thiếu vốn đáng kể sau khi vay tự động (phi tài chính: trên 10% tổng tài sản cùng kỳ): kịch bản không khả thi |
 | `funding_gap_minor` | Thiếu vốn nhỏ (dưới 10% tổng tài sản): vay vốn lưu động ngắn hạn thông thường bù được; chỉ là thông tin (v2.7.0) |
 | `dep_capped` | TSCĐ về 0: khấu hao bị chặn ở giá trị còn lại (tỷ lệ khấu hao cao so với capex); cảnh báo, không chặn kết quả |
+| `blank_filled_from_parent` | Tổng nhóm cha (BSA1, BSA23) lớn hơn các dòng con và đúng một dòng con có ô nguồn trống (vd tài sản sinh học 2026Q1): phần chênh gán cho dòng đó, giữ nguyên số dư (v2.7.1) |
+| `unclassified_balance` | Còn chênh giữa tổng báo cáo và các dòng đã gán nhưng không quá 10%, hai chiều: gom vào dòng chưa phân loại, giữ nguyên số dư; cảnh báo nêu số tiền và tỷ lệ (v2.7.1) |
 | `negative_fcf`, `negative_gross_profit`, `negative_npat` | Tín hiệu cần xem; không phải lỗi |
 | `default_out_of_range` | Giả định tự tính nằm ngoài miền hợp lệ (chỉ cảnh báo) |
 | `volatile_history`, `blank_balance` | Lịch sử biến động mạnh; số dư trống |
