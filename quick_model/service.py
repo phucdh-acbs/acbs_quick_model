@@ -20,12 +20,13 @@ from quick_model.engine.assumptions import AssumptionValue
 from quick_model.engine.defaults import defaults_for_scenario
 from quick_model.engine.forecast import DEFAULT_ANNUAL_HORIZON, default_origin, lines_for, new_scenario, run_forecast
 from quick_model.engine.registry import get_template
+from quick_model.engine.validation import Issue
 from quick_model.families import get_family
 from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.7.2"
+MODEL_VERSION = "L1 v2.7.3"
 FAMILIES = ("nonfinancial", "bank", "real_estate")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "real_estate": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
@@ -55,6 +56,15 @@ class ServiceError(ValueError):
 def _check_family(family: str) -> None:
     if family not in FAMILIES:
         raise ServiceError(f"Nhóm BCTC không hỗ trợ: {family!r}. Chọn một trong {list(FAMILIES)}")
+
+
+def _route_family(ticker: str, family: str) -> str:
+    """Family thực chạy: template của family có thể khai báo mã dùng L1 của family khác (ticker_family, owner duyệt;
+    vd L1 BĐS v1.1: VHM, VIC chạy L1 phi tài chính)."""
+    target = get_template(family).ticker_family.get(ticker, family)
+    if target not in FAMILIES or _data_family(target) != _data_family(family):
+        raise ServiceError(f"{family}: ticker_family của {ticker} trỏ tới nhóm không dùng chung dữ liệu: {target!r}")
+    return target
 
 
 def _data_family(family: str) -> str:
@@ -220,6 +230,7 @@ def forecast(ticker: str, family: str = "nonfinancial", *, frames: dict | None =
     """
     _check_family(family)
     ticker = str(ticker).upper().strip()
+    requested, family = family, _route_family(ticker, family)
     try:
         h = _load(ticker, family, frames, folder)
     except RawDataError as e:
@@ -250,7 +261,10 @@ def forecast(ticker: str, family: str = "nonfinancial", *, frames: dict | None =
     r = run_forecast(h, s, defaults)
     quarters = list(h.periods_by(FREQ_QUARTER))
     errors = sum(i.severity == "error" for i in r.issues)
-    meta = {"ticker": ticker, "family": family, "model_version": MODEL_VERSION, "origin_year": origin,
+    if family != requested:
+        r.issues.append(Issue("info", "FAM-ROUTE-01", None, None, None,
+                              f"{ticker}: nhóm {requested} khai báo mã này dùng L1 {family} (ticker_family)."))
+    meta = {"ticker": ticker, "family": family, "requested_family": requested, "model_version": MODEL_VERSION, "origin_year": origin,
             "last_reported_quarter": quarters[-1] if quarters else None, "forecast_years": list(r.periods),
             "forecast_quarters": r.quarters, "overrides": sorted(overrides or {}), "disclaimer": DISCLAIMER}
     status = {**r.status, "ok": r.values is not None and errors == 0, "errors": errors,

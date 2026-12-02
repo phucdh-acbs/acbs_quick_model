@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
   "template_id": "bank",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "family": "bank",
   "label_vn": "Ngân hàng (chung)",
-  "description_vn": "L1 chung cho ngân hàng (owner duyệt thiết kế 2026-11-17): cân BS bằng IS, không có LCTT. Default giả định = EMA 5 năm của tỷ lệ lịch sử, giữ một mức cho mọi kỳ; dự trữ NHNN 3%; LDR chỉ là trần; tiền gửi/vay liên ngân hàng tự động là dòng cân thanh khoản khai báo.",
+  "description_vn": "L1 chung cho ngân hàng (owner duyệt thiết kế 2026-11-17): cân BS bằng IS, không có LCTT. Default giả định = EMA 5 năm của tỷ lệ lịch sử, giữ một mức cho mọi kỳ; dự trữ NHNN 3%; LDR chỉ là trần; tiền gửi/vay liên ngân hàng tự động là dòng cân thanh khoản khai báo. v2.7.3 (owner 2026-12-02): lợi suất TS sinh lãi và chi phí vốn quý = TB 4 quý (thay EMA 8 quý); chi phí tín dụng năm hội tụ từ năm gần nhất về EMA 5 năm; CIR năm = năm gần nhất.",
   "frequencies": {
     "implemented": [
       "annual"
@@ -615,11 +615,13 @@
         null,
         null
       ],
-      "default_policy": "EMA 5 năm (span 5, cửa sổ tối đa 10 năm) của chi phí dự phòng / dư nợ gộp cuối kỳ, giữ cùng một mức (owner 2026-11-17).",
+      "default_policy": "Hội tụ từ năm gần nhất về mức neo EMA 5 năm trong fade_years năm (v2.7.3, owner 2026-12-02; trước: EMA 5 năm giữ một mức, owner 2026-11-17). Chi phí tín dụng = chi phí dự phòng / dư nợ gộp cuối kỳ.",
       "default": {
         "type": "history",
         "metric": "credit_cost",
-        "stat": "ema"
+        "stat": "converge",
+        "start": "latest",
+        "favourable": "low"
       }
     },
     {
@@ -696,11 +698,11 @@
         0.0,
         null
       ],
-      "default_policy": "EMA 5 năm (span 5, cửa sổ tối đa 10 năm), giữ cùng một mức cho mọi kỳ dự phóng.",
+      "default_policy": "Giá trị năm gần nhất, giữ cho mọi năm (v2.7.3, owner 2026-12-02; trước: EMA 5 năm).",
       "default": {
         "type": "history",
         "metric": "cir",
-        "stat": "ema"
+        "stat": "latest"
       }
     },
     {
@@ -934,6 +936,16 @@
       "other_income_run_rate"
     ],
     "quarter_stats": {
+      "yield_iea": {
+        "stat": "mean",
+        "window": 4,
+        "lambda": 1.0
+      },
+      "cost_of_funds": {
+        "stat": "mean",
+        "window": 4,
+        "lambda": 1.0
+      },
       "credit_cost": {
         "stat": "mean",
         "window": 4,

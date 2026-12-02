@@ -97,6 +97,9 @@ class Template:
     quarterly_engine: dict = field(
         default_factory=dict, compare=False, hash=False
     )  # engine quý + năm (quick_model/hybrid.py): λ, span EMA quý, giả định chỉ theo năm, mục tiêu override năm
+    ticker_family: dict = field(
+        default_factory=dict, compare=False, hash=False
+    )  # mã chạy bằng L1 của family khác (owner duyệt), vd real_estate: {"VHM": "nonfinancial"} (service.forecast)
 
     @cached_property
     def methods_by_id(self) -> dict[str, MethodSpec]:
@@ -265,6 +268,8 @@ def resolve_raw(
         out["default_paths"] = {**parent.get("default_paths", {}), **data["default_paths"]}
     if "quarterly_engine" in data:  # ngành thêm giả định số dư / mục tiêu override của method L2/L3
         out["quarterly_engine"] = {**parent.get("quarterly_engine", {}), **data["quarterly_engine"]}
+    if "ticker_family" in data:
+        out["ticker_family"] = {**parent.get("ticker_family", {}), **data["ticker_family"]}
     out["_lineage"] = (template_id,) + parent["_lineage"]
     out["_files"] = {**parent["_files"], **own_files}
     out["_directory"] = directory
@@ -530,6 +535,7 @@ def parse_template(
         dict(data.get("one_off", {})),
         dict(data.get("default_paths", {})),
         dict(data.get("quarterly_engine", {})),
+        {str(k).upper(): str(v) for k, v in data.get("ticker_family", {}).items()},
     )
 
 

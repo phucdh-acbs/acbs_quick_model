@@ -56,6 +56,7 @@ Bảng cân đối cân về toán học vẫn có thể không khả thi về k
 | `BANK-LIQ-01` | Ngân hàng: tiền gửi được nâng lên để tỷ lệ cho vay / huy động không vượt trần |
 | `annual_ytd` | Năm đang chạy = quý đã công bố + quý dự phóng |
 | `RE-CLS-01` | Bất động sản: nhóm theo cấu trúc tài sản (phát triển dự án / KCN, cho thuê); chỉ là thông tin, cùng một mô hình (v2.7.2) |
+| `FAM-ROUTE-01` | Mã được khai báo chạy bằng mô hình của nhóm khác (v2.7.3: VHM, VIC gọi `real_estate` chạy `nonfinancial`); `meta.family` là nhóm thực chạy, `meta.requested_family` là nhóm đã truyền |
 
 ## 4. `assumptions`
 

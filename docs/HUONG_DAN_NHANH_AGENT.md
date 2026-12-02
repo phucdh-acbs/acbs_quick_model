@@ -7,7 +7,8 @@
 **Dùng kết quả khi `status.usable = true`.** Thiếu vốn hay LNST âm không làm thư viện từ chối: mô hình vẫn trả đủ báo cáo, kèm cờ để bạn biết.
 
 Chọn `family` theo ngành: ngân hàng → `bank`; ngành "Bất động sản" (ICB, kể cả KCN, cho thuê) → `real_estate` (từ
-v2.7.2, cùng dữ liệu đầu vào với phi tài chính); còn lại → `nonfinancial`.
+v2.7.2, cùng dữ liệu đầu vào với phi tài chính; VHM, VIC thư viện tự chạy mô hình phi tài chính từ v2.7.3, xem
+`meta.family`); còn lại → `nonfinancial`.
 
 ## 2. Ba trường cần đọc
 

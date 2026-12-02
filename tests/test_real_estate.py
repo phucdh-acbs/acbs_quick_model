@@ -83,3 +83,16 @@ def test_real_estate_sample_developer_runs_and_is_publishable():
     assert r.status["usable"] and r.status["publishable"] and r.meta["model_version"] == S.MODEL_VERSION
     assert "phát triển dự án" in r.issues[r.issues.code == "RE-CLS-01"].message.iloc[0]
     assert S.data_contract("real_estate") == S.data_contract("nonfinancial")  # cùng bảng, cột GBQ
+
+
+def test_ticker_family_routes_listed_tickers_to_nonfinancial(monkeypatch):  # v2.7.3 (L1 BĐS v1.1)
+    tf = get_template("real_estate").ticker_family
+    assert tf == {"VHM": "nonfinancial", "VIC": "nonfinancial"}  # VHM, VIC chạy L1 phi tài chính
+    monkeypatch.setitem(tf, "NLG", "nonfinancial")  # kiểm cách định tuyến trên BCTC mẫu sẵn có
+    routed = S.forecast("nlg", "real_estate", folder=NLG, years=2)
+    plain = S.forecast("NLG", "nonfinancial", folder=NLG, years=2)
+    assert routed.meta["family"] == "nonfinancial" and routed.meta["requested_family"] == "real_estate"
+    assert "FAM-ROUTE-01" in set(routed.issues.code) and "RE-CLS-01" not in set(routed.issues.code)
+    assert routed.annual.equals(plain.annual)
+    monkeypatch.delitem(tf, "NLG")
+    assert S.forecast("NLG", "real_estate", folder=NLG, years=2).meta["family"] == "real_estate"

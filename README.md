@@ -1,10 +1,24 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.2** (chốt 02/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.3** (chốt 02/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.3 (so với v2.7.2)
+
+- **Ngân hàng: ba tỷ lệ bám xu hướng gần hơn.** (1) Lợi suất TS sinh lãi và chi phí vốn theo quý = trung bình 4 quý
+  gần nhất (thay EMA 8 quý); (2) chi phí tín dụng năm đi từ mức năm gần nhất về EMA 5 năm trong 4 năm (thay giữ EMA 5 năm
+  phẳng); (3) CIR năm = năm gần nhất (thay EMA 5 năm). Trước đây NII, chi phí dự phòng và chi phí hoạt động cùng dự phóng
+  cao rồi bù trừ nhau ở lợi nhuận. Backtest 25 ngân hàng, 2021Q4–2026Q2 (WAPE bình quân 5 kỳ): NII 10,1% → 9,2%; chi phí
+  dự phòng 32,3% → 31,6%; chi phí hoạt động 11,9% → 10,9%; LNTT + LNST công ty mẹ gần như không đổi (16,9% → 17,0%),
+  lệch tổng LNTT năm kế tiếp −5,7% → −4,8%.
+- **Bất động sản (L1 BĐS v1.1): VHM, VIC dùng mô hình phi tài chính** khi gọi `family = "real_estate"`. Kết quả có
+  `meta.family = "nonfinancial"`, `meta.requested_family = "real_estate"` và ghi chú `FAM-ROUTE-01`. Gọi các mã khác
+  không đổi.
+- `meta` có thêm khóa `requested_family` (nhóm do phía gọi truyền vào). `meta.model_version` = `"L1 v2.7.3"`. Không đổi
+  cấu trúc request / response khác.
 
 ## v2.7.2 (so với v2.7.1)
 
@@ -94,7 +108,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.2/
+acbs_quick_model_v2.7.3/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -182,7 +196,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.2"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.3"`.
 - L1 phi tài chính và L1 bất động sản đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 
