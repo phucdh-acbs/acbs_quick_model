@@ -27,14 +27,14 @@ uvicorn quick_model_api.app:app --host 0.0.0.0 --port 8000 --workers 4
 | POST | `/v1/forecast` | Dự phóng một mã |
 | POST | `/v1/explain` | Dự phóng rồi giải thích một ô |
 
-`family` nhận một trong hai giá trị: `nonfinancial` hoặc `bank`.
+`family` nhận một trong ba giá trị: `nonfinancial`, `real_estate` (từ v2.7.2) hoặc `bank`.
 
 ## 3. `POST /v1/forecast`
 
 | Trường | Bắt buộc | Mô tả |
 |---|---|---|
 | `ticker` | Có | Mã cổ phiếu |
-| `family` | Không | `"nonfinancial"` (mặc định) hoặc `"bank"` |
+| `family` | Không | `"nonfinancial"` (mặc định), `"real_estate"` hoặc `"bank"` |
 | `statements` | Có | `{tên bảng GBQ: [dòng, …]}`, mỗi dòng là object có đúng tên cột GBQ |
 | `years` | Không | 1–10, mặc định 5 |
 | `overrides` | Không | `{assumption_id: số \| [số mỗi năm] \| {"2026": số}}`, đơn vị engine |
@@ -105,8 +105,8 @@ Response: `{"meta": …, "explanation": {"headline", "formula", "value", "prior_
 
 ## 6. Gợi ý cho luồng sub-agent
 
-1. Phân loại mã: ngân hàng dùng `family = "bank"`, còn lại dùng `"nonfinancial"`. Loại bất động sản, chứng khoán, bảo
-   hiểm.
+1. Phân loại mã: ngân hàng dùng `family = "bank"`; DN ngành "Bất động sản" (ICB, kể cả KCN, cho thuê) dùng
+   `"real_estate"`; còn lại dùng `"nonfinancial"`. Loại chứng khoán, bảo hiểm.
 2. Gọi `/data-contract` một lần cho mỗi phiên bản mô hình để dựng truy vấn GBQ.
 3. Dùng kết quả khi `status.usable = true` (kể cả thiếu vốn, LNST âm); đọc `status.flags` và `issues` để gắn cảnh báo. Chỉ đăng ra ngoài tự động khi `status.publishable = true`, nếu không chuyển analyst xem `issues`. Xem `HUONG_DAN_NHANH_AGENT.md`.
 4. Agent viết nhận định chỉ trích số từ response; dùng `explain` cho các ô chính.

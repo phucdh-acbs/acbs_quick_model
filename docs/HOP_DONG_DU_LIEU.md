@@ -4,9 +4,11 @@ Mô hình đọc BCTC thô **đúng tên bảng và tên cột của GBQ** (ngu�
 truyền kết quả vào thư viện (DataFrame) hoặc API (JSON). Hai phía dùng chung một database nên dữ liệu giống nhau.
 
 Danh sách cột chính xác của từng nhóm luôn lấy từ nguồn có sẵn, không gõ tay:
-- thư viện: `quick_model.service.data_contract("nonfinancial" | "bank")`;
+- thư viện: `quick_model.service.data_contract("nonfinancial" | "real_estate" | "bank")`;
 - API: `GET /v1/families/{family}/data-contract`;
 - file: `quick_model/config/manifests/<family>.csv` (bảng, mã khoản mục, tên tiếng Việt, dòng mapping).
+
+`real_estate` dùng **đúng bảng và cột của `nonfinancial`** (cùng mẫu BCTC, cùng manifest): không cần truy vấn riêng.
 
 ## 1. Bảng cần lấy
 

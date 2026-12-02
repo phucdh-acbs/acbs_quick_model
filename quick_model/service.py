@@ -25,9 +25,10 @@ from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.7.1"
-FAMILIES = ("nonfinancial", "bank")  # template mặc định của nhóm trùng tên nhóm
+MODEL_VERSION = "L1 v2.7.2"
+FAMILIES = ("nonfinancial", "bank", "real_estate")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
+                   "real_estate": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "bank": ("INCOME_STATEMENT", "BALANCE_SHEET")}
 OUTPUT_STATEMENTS = ("IS", "BS", "CF", "SCH")
 DISCLAIMER = "Mô hình L1 tự động, không phải khuyến nghị đầu tư."
@@ -56,10 +57,15 @@ def _check_family(family: str) -> None:
         raise ServiceError(f"Nhóm BCTC không hỗ trợ: {family!r}. Chọn một trong {list(FAMILIES)}")
 
 
+def _data_family(family: str) -> str:
+    """Nhóm dữ liệu (bảng GBQ, manifest) của nhóm BCTC: real_estate dùng chung với nonfinancial."""
+    return getattr(get_family(family), "data_family", family)
+
+
 def data_contract(family: str) -> dict:
     """{bảng GBQ: {"required", "id_column", "metadata_columns", "item_columns", "item_labels"}}."""
     _check_family(family)
-    m = pd.read_csv(CONFIG_DIR / "manifests" / f"{family}.csv", dtype=str, encoding="utf-8-sig")
+    m = pd.read_csv(CONFIG_DIR / "manifests" / f"{_data_family(family)}.csv", dtype=str, encoding="utf-8-sig")
     out = {}
     for table, g in m.groupby("bq_table", sort=False):
         _, _, id_col, meta = STATEMENTS[TABLE_TO_STATEMENT[table]]
@@ -104,7 +110,7 @@ def _load(ticker: str, family: str, frames: dict | None, folder: str | Path | No
     missing = [t for t in REQUIRED_TABLES[family] if TABLE_TO_STATEMENT[t] not in bundle]
     if missing:
         raise ServiceError(f"{ticker}: thiếu dữ liệu bảng bắt buộc {missing}")
-    manifest = pd.read_csv(CONFIG_DIR / "manifests" / f"{family}.csv", dtype=str, encoding="utf-8-sig")
+    manifest = pd.read_csv(CONFIG_DIR / "manifests" / f"{_data_family(family)}.csv", dtype=str, encoding="utf-8-sig")
     return build_history(bundle, ticker, items=load_items(), manifest=manifest)
 
 

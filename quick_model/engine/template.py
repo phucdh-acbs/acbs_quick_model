@@ -26,7 +26,8 @@ from quick_model.paths import CONFIG_DIR  # noqa: E402
 TEMPLATES_DIR = CONFIG_DIR / "templates"
 LEVELS = ("L1", "L2", "L3")
 DEFAULT_TYPES = ("history", "explicit", "needs_input", "blank", "copy", "cost_structure")
-HISTORY_STATS = ("median", "mean", "min", "max", "latest", "same_period_latest", "converge", "ema", "ema_rolling", "ema_decay", "ema_cap_by")
+HISTORY_STATS = ("median", "mean", "min", "max", "latest", "same_period_latest", "converge", "ema", "ema_rolling", "ema_decay", "ema_cap_by",
+                 "signal_growth", "wavg_decay")  # 2 stat cuối: family real_estate đăng ký (CUSTOM_STATS)
 CONVERGE_STARTS = ("latest", "same_period_latest")
 
 
@@ -227,8 +228,11 @@ def resolve_raw(
         raise TemplateError(
             f"Template {template_id}: không được đổi danh sách block của {data['extends']}"
         )
-    if "family" in data and data["family"] != parent.get("family"):
+    # family con (vd real_estate kế thừa nonfinancial) khai báo base_family = family của template cha
+    if "family" in data and data["family"] != parent.get("family") and data.get("base_family") != parent.get("family"):
         raise TemplateError(f"Template {template_id}: family khác template cha")
+    if "family" in data:
+        out["family"] = data["family"]
     out["methods"] = _merge_by_id(
         parent["methods"], data.get("methods", []), "method_id", template_id
     )

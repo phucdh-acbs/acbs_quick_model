@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Phiên bản mô hình | Thư viện **v2.7.1** (2026-12-01): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
+| Phiên bản mô hình | Thư viện **v2.7.2** (2026-12-02): thêm L1 bất động sản v1.0 (`family = real_estate`); L1 phi tài chính v2.7.2 (lãi suất quý bỏ quan sát cũ hơn 4 quý). Trước đó v2.7.1 (2026-12-01): L1 phi tài chính chốt v2.6.9 (lãi suất vay quý gần nhất; khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định); ngân hàng: chi phí tín dụng và CIR theo quý; thêm status.usable |
 | Người đọc | Người vận hành, bảo trì mô hình; team IT (đóng gói thư viện/API) |
 | Tài liệu gốc | Phương pháp: `docs/L1_phi_tai_chinh.md`, `docs/thiet_ke_bank_L1.md`; kiến trúc code: `docs/kien_truc_code.md` |
 | Báo cáo kèm theo | `docs/report/Bao_cao_mo_hinh_L1_v2.6.3.pptx`; backtest: `docs/backtest/backtest_report_v2.6.7.html` (slide vẫn là bản v2.6.3) |
@@ -17,7 +17,8 @@ khi spec và tài liệu này khác nhau thì spec đúng.
 - **Mục đích.** Dự phóng nhanh BCTC (KQKD, CĐKT, LCTT) cho mã chưa có analyst theo dõi, chạy tự động, không cần nhập
   tay. Với mã có analyst, L1 là mức sàn của mọi block.
 - **Phạm vi.** Nhóm BCTC phi tài chính (mọi template ngành kế thừa: sản xuất, bán lẻ, xây dựng, …), **không gồm bất động
-  sản**; nhóm ngân hàng. Bất động sản, chứng khoán, bảo hiểm sẽ có engine riêng.
+  sản**; nhóm bất động sản (`real_estate`, từ v2.7.2, `docs/L1_bat_dong_san.md`); nhóm ngân hàng. Chứng khoán, bảo hiểm
+  sẽ có engine riêng.
 - **Không phải** khuyến nghị đầu tư, định giá hay mô hình chi tiết thay analyst.
 - **Mức sai số kỳ vọng** (backtest v2.6.7, sai số trung vị, dự phóng cả năm từ đầu năm): năm bình thường 2024 – nay,
   doanh thu ~11%, LNST công ty mẹ ~31%; ngân hàng LNST ~13%. Năm chu kỳ đổi chiều (2022–2023) LNST lệch 34–50%.
@@ -175,6 +176,7 @@ Thay đổi ở nhóm khác (ngân hàng, template ngành L2/L3) phải giữ `t
 | v2.6.9 | 30/11 | HHS chạy ra TSCĐ âm, mô hình chưa cân (23 doanh nghiệp bị chặn vì TSCĐ âm): default capex âm từ năm bán ròng tài sản, khấu hao tính trên TSCĐ + dở dang nhưng trừ vào TSCĐ | Khấu hao ≤ TSCĐ đầu kỳ + capex (cảnh báo `dep_capped`); sàn 0 cho capex/doanh thu mặc định | 23/23 doanh nghiệp bị chặn vì TSCĐ âm chạy được; khấu hao chỉ chặn khi sẽ âm nên mã đang chạy bình thường không đổi; sàn 0 chỉ đổi mã có capex mặc định âm |
 | v2.7.0 | 01/12 | Cảnh báo thiếu vốn quá nhiều: thiếu vốn nhỏ (vài % tổng tài sản) vẫn bị cảnh báo và chặn nhãn công bố dù vay vốn lưu động ngắn hạn bù được | Phi tài chính: chỉ cảnh báo `funding_gap` khi thiếu > 10% tổng tài sản; phần nhỏ ghi `funding_gap_minor` (thông tin) và không chặn `publishable`; thêm `funding_gap_material`, `funding_gap_ratio_max` | Không đổi số dự phóng; ngân hàng giữ nguyên |
 | v2.7.1 | 01/12 | Lỗi dữ liệu nguồn: thiếu quý riêng lẻ IS/CF nhưng có số lũy kế (BID 2025: quý 3 chỉ có số 9T) làm chuỗi quý đứt, mô hình không dự phóng được quý sau | Lớp suy ra quý từ số lũy kế (hiệu 9T − 6T, cả năm − 9T, hoặc trừ các quý đã công bố); chỉ IS/CF, theo cổ phiếu để trống, ô trống lan truyền; ghi `derived` và ghi chú `quarter_derived` | BID 2025Q3 dự phóng được; 495 quý suy ra ở 286 doanh nghiệp (chủ yếu 2012–2019 và LCTT). Cùng bản: chênh lệch ≤ 10% giữa tổng tài sản báo cáo và các dòng đã gán gom vào dòng chưa phân loại (cảnh báo `unclassified_balance`): HPG 2026Q1 và 23 doanh nghiệp khác chạy được (24/25; HPA còn thiếu tỷ lệ khấu hao); nguyên nhân là tài sản sinh học để trống 2026Q1. Backtest 81 doanh nghiệp bị ảnh hưởng: thêm 33 lần chạy ra kết quả, không mất lần nào; chạy theo quý chỉ khi đủ cùng quý năm trước |
+| v2.7.2 | 02/12 | L1 phi tài chính dự phóng BĐS sai lệch lớn (doanh thu năm kế tiếp nhóm phát triển dự án lệch tổng +47%, ngoại suy quý bàn giao); PTL: lãi vay bùng nổ do lãi suất quý lấy quan sát 2017Q4 (1.299%/năm) | Family `real_estate` (L1 BĐS v1.0): doanh thu ½ log + ½ mức trên tín hiệu người mua trả trước, tồn kho, hồi về trung bình; biên gộp theo trọng số doanh thu; mọi mã ngành BĐS. Lãi suất quý bỏ quan sát cũ hơn 4 quý (cả phi tài chính) | 79 mã BĐS: LNST mẹ năm kế tiếp WAPE 116,6% → 77,2%, cả năm đầu năm 56,0% → 44,8%; công bố được 72,9% → 88,0%. Phi tài chính: đổi 34/107 mã có quan sát lãi suất cũ, LNTT năm kế tiếp trên các mã này 47,9% → 48,5% (bảo hiểm chống bùng nổ) |
 
 Ngân hàng: thiết kế duyệt 17 – 18/11 (EMA5 có giảm dần về 15%/13%, trần LDR, cân thanh khoản qua liên ngân hàng); dùng
 engine quý + năm từ 18/11 (AEY, COF theo quý); thu nhập ngoài lãi khác theo mức và không tự làm sạch từ 19/11.

@@ -6,12 +6,15 @@
 
 **Dùng kết quả khi `status.usable = true`.** Thiếu vốn hay LNST âm không làm thư viện từ chối: mô hình vẫn trả đủ báo cáo, kèm cờ để bạn biết.
 
+Chọn `family` theo ngành: ngân hàng → `bank`; ngành "Bất động sản" (ICB, kể cả KCN, cho thuê) → `real_estate` (từ
+v2.7.2, cùng dữ liệu đầu vào với phi tài chính); còn lại → `nonfinancial`.
+
 ## 2. Ba trường cần đọc
 
 | Trường | Ý nghĩa |
 |---|---|
 | `status.usable` | Có kết quả và không có lỗi chặn. **Vẫn `true` khi thiếu vốn hay LNST âm** |
-| `status.flags` | Danh sách lưu ý: `funding_gap` (thiếu vốn đáng kể, trên 10% tổng tài sản với phi tài chính), `funding_gap_minor` (thiếu vốn nhỏ, có thể bỏ qua), `not_balanced` (bảng cân đối lệch), `negative_earnings` (LNST âm ở kỳ dự phóng) |
+| `status.flags` | Danh sách lưu ý: `funding_gap` (thiếu vốn đáng kể, trên 10% tổng tài sản với phi tài chính và bất động sản), `funding_gap_minor` (thiếu vốn nhỏ, có thể bỏ qua), `not_balanced` (bảng cân đối lệch), `negative_earnings` (LNST âm ở kỳ dự phóng) |
 | `status.publishable` | Chỉ `true` khi cân đối, đủ vốn và không lỗi. Dùng để quyết định **đăng ra ngoài**, không phải để quyết định chạy hay dùng |
 
 ## 3. Mẫu logic cho agent

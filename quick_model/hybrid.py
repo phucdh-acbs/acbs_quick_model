@@ -301,7 +301,11 @@ def quarter_defaults(h, plan: Plan, tpl, family, annual: dict[str, AssumptionVal
             cn, cd = [float(num[i]) for i in idx], [float(den[i]) for i in idx]
             chain = [a / b for a, b in zip(cn, cd)]
         else:
-            chain = [float(x) for x in series.loc[:plan.q_origin].iloc[-HISTORY_QUARTERS:].dropna()]
+            valid = series.loc[:plan.q_origin].iloc[-HISTORY_QUARTERS:].dropna()
+            chain = [float(x) for x in valid]
+            age = st.get("max_age_quarters")  # quan sát quý gần nhất cũ hơn ngưỡng: không dùng chuỗi quý, lấy giá trị năm
+            if age is not None and len(valid) and valid.index[-1] < shift_label(plan.q_origin, -int(age)):
+                chain = []
         win = int(st.get("window", 4))
         short = 0 < len(chain) < (span if stat == "ema" else win)  # chưa đủ chuỗi: số kỳ liền trước (owner 2026-11-18)
         lam_a = 1.0 if aid in cfg["quarter_only"] else float(st.get("lambda", lam))
@@ -354,7 +358,7 @@ def quarter_defaults(h, plan: Plan, tpl, family, annual: dict[str, AssumptionVal
     rc = cfg.get("revenue_components")
     if rc and rc.get("assumption") in out and rc.get("assumption") in annual:
         aid = rc["assumption"]
-        rev = revenue_components(h, plan, rc, annual[aid])
+        rev = REVENUE_BUILDERS[rc.get("builder", "components")](h, plan, rc, annual[aid])
         if rev is not None:
             # quý không dựng được từ 3 thành phần (nền ≤ 0, thiếu quý): dùng default quý thông thường, không để trống
             base_vals = out[aid].values
@@ -480,6 +484,18 @@ def revenue_components(h, plan: Plan, rc: dict, annual_av: AssumptionValue) -> A
              "note_q": ("Nền điều chỉnh mức = bình quân doanh thu khử mùa vụ của 2 quý liền trước, lùi về cùng kỳ năm "
                         "trước theo tăng trưởng năm, × tỷ trọng mùa vụ của quý.")}
     return AssumptionValue(annual_av.assumption_id, tuple(vals), annual_av.source, basis)
+
+
+# Cách dựng doanh thu quý theo khai báo revenue_components.builder của template (mặc định: 3 thành phần của L1 phi tài
+# chính); family khác đăng ký cách riêng (vd real_estate: "ttm_signal").
+REVENUE_BUILDERS = {"components": revenue_components}
+
+
+def register_revenue_builder(name: str):
+    def deco(fn):
+        REVENUE_BUILDERS[name] = fn
+        return fn
+    return deco
 
 
 def _override_years(av: AssumptionValue) -> set[str] | None:

@@ -240,7 +240,7 @@ def _history_values(src: pd.DataFrame, lines: list[str], periods: list[str],
     src = src.reindex(periods)
     bs = load_bs_lines(template_id=template_id).set_index("line_id")
     by_id = {l.line_id: l for l in lines_for(template_id)}
-    nonfin = get_template(template_id).family == "nonfinancial"
+    nonfin = get_template(template_id).family in ("nonfinancial", "real_estate")  # real_estate: cùng BCTC phi tài chính
     out = {}
     for line in lines:
         if line in bs.index:

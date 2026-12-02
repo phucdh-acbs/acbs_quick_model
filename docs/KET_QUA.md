@@ -55,6 +55,7 @@ Bảng cân đối cân về toán học vẫn có thể không khả thi về k
 | `AUTO-01`, `AUTO-02` | Điều chỉnh cân nguồn tự động; còn vi phạm sau điều chỉnh |
 | `BANK-LIQ-01` | Ngân hàng: tiền gửi được nâng lên để tỷ lệ cho vay / huy động không vượt trần |
 | `annual_ytd` | Năm đang chạy = quý đã công bố + quý dự phóng |
+| `RE-CLS-01` | Bất động sản: nhóm theo cấu trúc tài sản (phát triển dự án / KCN, cho thuê); chỉ là thông tin, cùng một mô hình (v2.7.2) |
 
 ## 4. `assumptions`
 

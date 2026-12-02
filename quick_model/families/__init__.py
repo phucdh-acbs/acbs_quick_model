@@ -28,7 +28,9 @@ def all_families() -> list[StatementFamily]:
 def _load() -> None:
     from quick_model.families.bank import BankFamily
     from quick_model.families.nonfinancial import NonFinancialFamily
+    from quick_model.families.real_estate import RealEstateFamily
     _register(NonFinancialFamily())
+    _register(RealEstateFamily())
     _register(BankFamily())
     _register(PlannedFamily("securities", "Chứng khoán", "BCTC công ty chứng khoán (FVTPL, margin, môi giới) – giai đoạn sau"))
     _register(PlannedFamily("insurance", "Bảo hiểm", "BCTC bảo hiểm (phí, bồi thường, dự phòng nghiệp vụ) – giai đoạn sau"))

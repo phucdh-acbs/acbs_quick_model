@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from quick_model import service as S
 
 app = FastAPI(title="ACBS Quick Model L1 API", version=S.MODEL_VERSION, description=S.DISCLAIMER)
-Family = Literal["nonfinancial", "bank"]
+Family = Literal["nonfinancial", "bank", "real_estate"]
 
 
 class ForecastRequest(BaseModel):

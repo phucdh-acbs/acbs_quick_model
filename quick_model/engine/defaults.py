@@ -62,6 +62,17 @@ class DefaultPolicy:
             raise ValueError("Cửa sổ và số mẫu tối thiểu phải >= 1")
 
 
+# stat default riêng của family: {tên: fn(aid, metrics, spec, origin, horizon, annual, paths) -> AssumptionValue}
+CUSTOM_STATS: dict = {}
+
+
+def register_stat(name: str):
+    def deco(fn):
+        CUSTOM_STATS[name] = fn
+        return fn
+    return deco
+
+
 def compute_defaults(h: History, origin: str, horizon: int, policy: DefaultPolicy = DefaultPolicy(),
                      template_id: str | None = None, one_offs: tuple = (),
                      anchors: dict | None = None) -> dict[str, AssumptionValue]:
@@ -116,6 +127,8 @@ def compute_defaults(h: History, origin: str, horizon: int, policy: DefaultPolic
             elif stat == "ema_decay":
                 out[aid] = _ema_decay_default(aid, series, formula, d, origin, horizon, annual, paths, min_n,
                                               tpl.specs[aid].unit)
+            elif stat in CUSTOM_STATS:  # cách tính riêng family đăng ký (vd real_estate: signal_growth, wavg_decay)
+                out[aid] = CUSTOM_STATS[stat](aid, metrics, d, origin, horizon, annual, paths)
             elif stat == "median" and not annual and d["metric"] != "revenue_yoy":  # YoY đã khử mùa vụ
                 out[aid] = _seasonal_median(aid, series, formula, origin, horizon, paths, min_n)
                 _describe_seasonal(out[aid], tpl.specs[aid].unit)

@@ -1778,7 +1778,8 @@
       "interest_rate": {
         "stat": "mean",
         "window": 1,
-        "lambda": 1.0
+        "lambda": 1.0,
+        "max_age_quarters": 4
       },
       "gross_margin": {
         "stat": "ttm_momentum",

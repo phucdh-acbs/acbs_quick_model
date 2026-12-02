@@ -1,10 +1,26 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.1** (chốt 01/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.2** (chốt 02/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.2 (so với v2.7.1)
+
+- **Thêm nhóm bất động sản: `family = "real_estate"`** (L1 BĐS v1.0) cho mọi DN ngành "Bất động sản" (ICB), gồm phát
+  triển dự án và KCN / cho thuê. Dùng **đúng bảng, cột GBQ và cấu trúc kết quả của `nonfinancial`** (không cần truy vấn
+  riêng); chỉ khác cách dự phóng doanh thu (theo tín hiệu người mua trả tiền trước, tồn kho, hồi về trung bình; không mùa
+  vụ) và biên gộp (bình quân theo trọng số doanh thu). Kết quả có thêm ghi chú `RE-CLS-01` (thông tin: nhóm phát triển dự
+  án hay KCN / cho thuê). Spec: `docs/phuong_phap/L1_bat_dong_san.md`.
+  - Backtest 79 mã BĐS, 2021Q4–2026Q2 (WAPE, so với dùng `nonfinancial`): LNST công ty mẹ cả năm đứng đầu năm 56,0% →
+    44,8%; năm kế tiếp 116,6% → 77,2%; doanh thu năm kế tiếp 46,5% → 35,5%; tỷ lệ "có thể công bố" 72,9% → 88,0%.
+  - Hạn chế: sai số của DN điển hình ở doanh thu quý tới cao hơn (trung vị 40,5% → 47,2%); lãi thanh lý công ty con /
+    dự án (VHM, VIC) không dự phóng được nên lợi nhuận vẫn thiên thấp. Nên hiển thị `flags`, `issues` cạnh số.
+- **Phi tài chính: lãi suất vay quý bỏ quan sát cũ hơn 4 quý** (dùng lãi suất năm). Sửa ca lãi vay bùng nổ khi DN
+  không còn nợ nhiều năm nhưng mô hình phát sinh vay tự động (PTL: lãi suất quý lấy từ 2017Q4, 1.299%/năm). Chỉ đổi kết
+  quả của DN có quan sát lãi suất cũ (34/567 DN trong backtest); các DN khác giữ nguyên.
+- `meta.model_version` = `"L1 v2.7.2"`. API nhận thêm `family = "real_estate"`; không đổi cấu trúc request / response.
 
 ## v2.7.1 (so với v2.7.0)
 
@@ -67,9 +83,10 @@ Nhận BCTC thô của **một mã**, đúng bảng và cột GBQ, rồi trả v
 
 | Nhóm BCTC | `family` | Trạng thái |
 |---|---|---|
-| Phi tài chính | `nonfinancial` | Dùng được. **Không dùng cho bất động sản** |
+| Phi tài chính | `nonfinancial` | Dùng được (trừ ngành bất động sản) |
+| Bất động sản | `real_estate` | Dùng được (từ v2.7.2); cùng dữ liệu đầu vào với `nonfinancial` |
 | Ngân hàng | `bank` | Dùng được |
-| Bất động sản, chứng khoán, bảo hiểm | — | Chưa hỗ trợ |
+| Chứng khoán, bảo hiểm | — | Chưa hỗ trợ |
 
 Mô hình tất định: cùng dữ liệu và cùng tham số luôn ra cùng kết quả. Gói không gọi BigQuery, không ghi file và không
 giữ trạng thái giữa các lần gọi.
@@ -77,7 +94,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.1/
+acbs_quick_model_v2.7.2/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -91,7 +108,7 @@ acbs_quick_model_v2.7.1/
 │   ├── KET_QUA.md             ý nghĩa từng phần kết quả, trạng thái, mã cảnh báo
 │   └── phuong_phap/           spec mô hình (công thức, giả định, lịch sử phiên bản)
 ├── examples/
-│   ├── data/hpg, data/tcb     dữ liệu mẫu (BCTC công khai, đúng định dạng GBQ)
+│   ├── data/hpg, data/nlg, data/tcb  dữ liệu mẫu (BCTC công khai, đúng định dạng GBQ; NLG: bất động sản)
 │   └── request_tcb_*.json     request API chạy được ngay
 └── tests/                     kiểm tra gói (gồm khóa bản chốt L1)
 ```
@@ -131,6 +148,7 @@ Mọi test phải qua (khoảng 15 giây).
 from quick_model import service as S
 
 out = S.forecast("HPG", "nonfinancial", folder="examples/data/hpg", years=3)
+# bất động sản: out = S.forecast("NLG", "real_estate", folder="examples/data/nlg", years=3)
 print(out.status["ok"], out.status["publishable"])
 print(out.annual[["line_id", "label", "2025 A", "2026 F"]].head())
 print(out.explain("npat_parent", "2026")["headline"])
@@ -158,14 +176,14 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
   Năm ngành đảo chiều lệch nhiều hơn. Xem `docs/phuong_phap/`.
 - **Chỉ đưa ra ngoài khi `status.publishable = true`.** Ngược lại thì đọc `issues`.
-- **Không dùng cho bất động sản.** Thận trọng với DN có sự kiện riêng lớn (M&A, tái cấu trúc, ngừng hoạt động).
+- **Bất động sản dùng `family = "real_estate"`**, không dùng `nonfinancial`. Sai số BĐS lớn hơn phi tài chính thường (LNST công ty mẹ cả năm ~45%, năm kế tiếp ~77% WAPE); lãi thanh lý công ty con / dự án không dự phóng được. Thận trọng với DN có sự kiện riêng lớn (M&A, tái cấu trúc, ngừng hoạt động).
 - **Năm sau kém chính xác hơn năm đang chạy.**
 - **Dữ liệu GBQ là bản cập nhật cuối**, không phải số tại thời điểm công bố.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.1"`.
-- L1 phi tài chính đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.2"`.
+- L1 phi tài chính và L1 bất động sản đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 
 ## 7. Báo lỗi khi test

@@ -12,7 +12,7 @@ from quick_model import service as S
 | Tham số | Ý nghĩa |
 |---|---|
 | `ticker` | Mã cổ phiếu |
-| `family` | `"nonfinancial"` hoặc `"bank"` |
+| `family` | `"nonfinancial"`, `"real_estate"` (DN ngành bất động sản, từ v2.7.2) hoặc `"bank"` |
 | `frames` | Dữ liệu GBQ: `{tên bảng GBQ: DataFrame hoặc list[dict]}`, đúng tên cột GBQ; được chứa nhiều mã (thư viện lọc theo mã) |
 | `folder` | Hoặc thư mục CSV `<mã viết thường>_<is\|bs\|cf\|note\|notes>.csv`. Truyền đúng một trong `frames` / `folder` |
 | `years` | Số năm dự phóng tính từ năm gốc, 1–10, mặc định 5 |
