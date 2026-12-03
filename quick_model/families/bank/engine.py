@@ -87,6 +87,14 @@ class BankEngine(PeriodEngine):
                     self.traces = {}
                     memo = self.quarter_memo(h, scenario, plan)
                     engine_values = self.compute(scenario, plan.periods, arrays, q_open, memo, plan.q_origin)
+                # v2.7.5: năm sau phần quý = xu hướng tiếp diễn từ mức cả năm của năm quý cuối; đúng 1 lượt tính lại
+                table = hybrid.quarter_table(h, plan, engine_values, tpl.template_id)
+                handed = hybrid.apply_handoff(plan, tpl, resolved, qvals, qdef, arrays, table)
+                if handed:
+                    resolved.update(handed)
+                    self.traces = {}
+                    memo = self.quarter_memo(h, scenario, plan)
+                    engine_values = self.compute(scenario, plan.periods, arrays, q_open, memo, plan.q_origin)
                 first = dict(opening)
                 first["total_assets"], first["total_resources"] = self.totals(opening)
                 first["balance_residual"] = first["total_assets"] - first["total_resources"]

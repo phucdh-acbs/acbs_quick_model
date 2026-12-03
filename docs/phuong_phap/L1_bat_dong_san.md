@@ -1,8 +1,8 @@
-# Mô hình L1 bất động sản — bản chốt v1.1 (thư viện v2.7.3)
+# Mô hình L1 bất động sản — bản chốt v1.2 (thư viện v2.7.5)
 
 | | |
 |---|---|
-| Trạng thái | **Chốt** v1.1 (owner 2026-12-02, thư viện v2.7.3): VHM, VIC chạy L1 phi tài chính (`ticker_family` trong template, mục 1). v1.0 (owner 2026-12-02, thư viện v2.7.2): một L1 cho mọi DN ngành BĐS (phát triển dự án, KCN / cho thuê); doanh thu theo mô hình tín hiệu ½ log + ½ mức; biên gộp bình quân theo trọng số doanh thu; lãi suất quý bỏ quan sát cũ hơn 4 quý. Phần còn lại kế thừa L1 phi tài chính v2.7.2 |
+| Trạng thái | **Chốt** v1.2 (owner 2026-12-03, thư viện v2.7.5): kế thừa L1 phi tài chính v2.7.5 — năm t+2 trở đi là kịch bản xu hướng tiếp diễn (`quarterly_engine.handoff`, docs/L1_phi_tai_chinh.md mục 8). v1.1 (owner 2026-12-02, thư viện v2.7.3): VHM, VIC chạy L1 phi tài chính (`ticker_family` trong template, mục 1). v1.0 (owner 2026-12-02, thư viện v2.7.2): một L1 cho mọi DN ngành BĐS (phát triển dự án, KCN / cho thuê); doanh thu theo mô hình tín hiệu ½ log + ½ mức; biên gộp bình quân theo trọng số doanh thu; lãi suất quý bỏ quan sát cũ hơn 4 quý. Phần còn lại kế thừa L1 phi tài chính v2.7.2 |
 | Phạm vi | `family = real_estate`: DN ngành "Bất động sản" (ICB), `com_type_code = CT`. Cùng mẫu BCTC, bảng GBQ, manifest và danh mục dòng với phi tài chính |
 | Nguồn cấu hình | `config/templates/real_estate/template.json` (`extends: nonfinancial`, `base_family: nonfinancial`) |
 | Code | `quick_model/families/real_estate/` (family, chỉ số, phân nhóm, stat default `signal_growth` / `wavg_decay`, builder doanh thu quý `ttm_signal`) |
@@ -114,4 +114,5 @@ KCN / cho thuê (18 mã) 33,3% / 34,7% → 28,2% / 30,7%. Tỷ lệ lần chạy
 | 2026-12-02 | Owner yêu cầu doanh thu bắt thay đổi mặt bằng (VHM); thử yếu tố mức / YoY / QoQ: không cải thiện; nguyên nhân là fit log dự phóng trung vị. Owner chọn **½ log + ½ mức** (v0.2) |
 | 2026-12-02 | Phân rã LNTT: lãi vay năm kế tiếp bùng nổ ở PTL do lãi suất quý lấy quan sát 2017Q4. Thêm `max_age_quarters = 4` (v0.3); owner duyệt đưa cùng sửa vào L1 phi tài chính v2.7.2 |
 | 2026-12-02 | Owner: KCN / cho thuê dùng chung L1 BĐS (tốt hơn L1 phi tài chính theo WAPE ở mọi kỳ, 12/18 mã doanh thu, 13/18 mã LNST). Fit lại thành phần mức trên đủ 79 mã (kết quả như fit không có KCN, chênh ≤ 1 điểm %). **Chốt L1 BĐS v1.0** trong thư viện v2.7.2 |
+| 2026-12-03 | Owner: **L1 BĐS v1.2** (thư viện v2.7.5): kế thừa `quarterly_engine.handoff` của L1 phi tài chính v2.7.5 — năm t+2 trở đi xuất phát từ mức cả năm của năm quý cuối (giữ nguyên năm đầu, hội tụ về default năm trong 4 năm). Trước đó tổng LNST BĐS dự phóng +32% năm 2027 rồi −31,5% năm 2028 do giả định nhảy về default năm (biên gộp, số ngày, lãi suất) |
 | 2026-12-02 | Owner: **L1 BĐS v1.1** (thư viện v2.7.3): VHM, VIC dùng L1 phi tài chính (khai báo `ticker_family` trong template real_estate, định tuyến ở `service.forecast`), theo nhận định của owner trên dự phóng năm sau bản v2.7.2. Lưu ý căn cứ: backtest walk-forward (`research/real_estate/out/errors.parquet`, L1 phi tài chính v2.7.1 so với L1 BĐS) phần lớn kỳ lại nghiêng về L1 BĐS cho hai mã này, vd. VHM LNST mẹ năm kế tiếp WAPE 31,4% (phi tài chính) so với 25,3%, VIC LNTT năm kế tiếp 102,2% so với 77,2%; riêng VIC LNST mẹ năm kế tiếp 161,9% so với 170,6% nghiêng về phi tài chính. Theo dõi lại khi có quý mới |

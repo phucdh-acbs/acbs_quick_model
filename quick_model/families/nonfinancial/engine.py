@@ -104,6 +104,14 @@ class NonFinancialEngine(PeriodEngine):
                         break
                     self.traces = {}
                     engine_values = self.compute(scenario, plan.periods, arrays, q_open, memo, rev_q, plan.q_origin)
+                # v2.7.5: năm sau phần quý = xu hướng tiếp diễn từ mức cả năm của năm quý cuối; đúng 1 lượt tính lại
+                # (phần quý không đổi nên mức xuất phát không phụ thuộc lượt này)
+                table = hybrid.quarter_table(h, plan, engine_values, tpl.template_id)
+                handed = hybrid.apply_handoff(plan, tpl, resolved, qvals, qdef, arrays, table)
+                if handed:
+                    resolved.update(handed)
+                    self.traces = {}
+                    engine_values = self.compute(scenario, plan.periods, arrays, q_open, memo, rev_q, plan.q_origin)
                 values = hybrid.annual_table(h, plan, engine_values, self.origin_column(h, scenario.origin, opening),
                                              tpl.template_id, self.stock_lines())
                 extra.update(quarter_values=engine_values[plan.quarters], quarter_assumptions=qvals,

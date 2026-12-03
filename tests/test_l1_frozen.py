@@ -1,8 +1,8 @@
 """Khóa bản chốt L1 phi tài chính v2.0 (v1.0 owner chốt 2026-11-17; v1.1 2026-11-18 sáng: chỉ engine năm + phân bổ;
 v2.0 2026-11-18: engine quý + năm, default quý = 0,65 × EMA 8 quý + 0,35 × năm, tự làm sạch khoản bất thường;
-v2.1 cùng ngày: chuỗi chưa đủ cho EMA dùng số kỳ liền trước; v2.2: doanh thu quý 3 thành phần; v2.3: default ngoài miền chỉ cảnh báo, giới hạn doanh thu dồn cục; v2.4 (2026-11-19): co biên độ mùa vụ doanh thu α = 0,6; v2.5 (2026-11-19): EMA quý có trọng số, biên gộp quý TTM + 0,25 quán tính, DT tài chính theo mức; v2.5.1: DT tài chính bình quân 4 quý, khoản bất thường theo đột biến cô lập; v2.6: neo năm trước theo số quý còn lại, LDLK theo mức; v2.6.1 (2026-11-20): trọng số neo theo số quý tới; v2.6.2: lãi suất trên dư nợ bình quân; v2.6.6 (2026-11-26): lãi suất vay quý = quý gần nhất; v2.6.9 (2026-11-30): khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định; v2.7.2 (2026-12-02): lãi suất quý bỏ quan sát cũ hơn 4 quý; docs/L1_phi_tai_chinh.md).
+v2.1 cùng ngày: chuỗi chưa đủ cho EMA dùng số kỳ liền trước; v2.2: doanh thu quý 3 thành phần; v2.3: default ngoài miền chỉ cảnh báo, giới hạn doanh thu dồn cục; v2.4 (2026-11-19): co biên độ mùa vụ doanh thu α = 0,6; v2.5 (2026-11-19): EMA quý có trọng số, biên gộp quý TTM + 0,25 quán tính, DT tài chính theo mức; v2.5.1: DT tài chính bình quân 4 quý, khoản bất thường theo đột biến cô lập; v2.6: neo năm trước theo số quý còn lại, LDLK theo mức; v2.6.1 (2026-11-20): trọng số neo theo số quý tới; v2.6.2: lãi suất trên dư nợ bình quân; v2.6.6 (2026-11-26): lãi suất vay quý = quý gần nhất; v2.6.9 (2026-11-30): khấu hao ≤ giá trị còn lại, sàn 0 cho capex mặc định; v2.7.2 (2026-12-02): lãi suất quý bỏ quan sát cũ hơn 4 quý; v2.7.5 (2026-12-03): năm t+2 trở đi = xu hướng tiếp diễn (quarterly_engine.handoff); docs/L1_phi_tai_chinh.md).
 
-Cùng file khóa L1 BĐS v1.1 (family real_estate, docs/L1_bat_dong_san.md; v1.1 2026-12-02: VHM, VIC chạy L1 phi tài chính qua ticker_family): toàn bộ phần tính toán của template real_estate.
+Cùng file khóa L1 BĐS v1.2 (family real_estate, docs/L1_bat_dong_san.md; v1.1 2026-12-02: VHM, VIC chạy L1 phi tài chính qua ticker_family; v1.2 2026-12-03: kế thừa handoff t+2): toàn bộ phần tính toán của template real_estate.
 
 Dấu vân tay chỉ gồm phần tính toán của L1 trong template gốc `nonfinancial` (method L1, giả định L1/dùng chung và
 default, `default_paths`, `one_off`, tần suất engine, `quarterly_engine`); sửa nhãn/mô tả không làm đỏ test. Muốn đổi L1: owner duyệt, cập nhật tài liệu
@@ -15,11 +15,11 @@ from pathlib import Path
 from quick_model.paths import CONFIG_DIR
 
 TEMPLATE = CONFIG_DIR / "templates" / "nonfinancial" / "template.json"
-L1_VERSION = "2.7.2"
-FROZEN_FINGERPRINT = "ff70e5a0b4aa6cb2"
+L1_VERSION = "2.7.5"
+FROZEN_FINGERPRINT = "d3a2c0667dfb5af4"
 RE_TEMPLATE = TEMPLATE.parent.parent / "real_estate" / "template.json"
-RE_L1_VERSION = "1.1.0"
-RE_FROZEN_FINGERPRINT = "c0d1bef26bedfa40"
+RE_L1_VERSION = "1.2.0"
+RE_FROZEN_FINGERPRINT = "3ec23977eb5ea77a"
 
 METHOD_KEYS = ("method_id", "block", "level", "kind", "version", "required_items", "outputs", "roles")
 ASSUMPTION_KEYS = ("assumption_id", "method_id", "unit", "valid_range", "per_period", "shared", "optional",

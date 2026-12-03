@@ -1,10 +1,21 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.4** (chốt 03/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.5** (chốt 03/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.5 (so với v2.7.4)
+
+- **Năm t+2 trở đi (các năm sau phần chạy theo quý) là kịch bản xu hướng tiếp diễn**, cho cả phi tài chính, bất động sản
+  và ngân hàng: giả định xuất phát từ mức cả năm của năm quý cuối (cùng số tính ngược từ báo cáo quý), giữ nguyên ở năm
+  đầu rồi hội tụ tuyến tính về default năm trong 4 năm. Trước đây năm đầu chạy theo năm nhảy thẳng về default năm, kết
+  quả gãy đột ngột (vd STB: phí / dư nợ 1,77% → 0,73%, LNST 8,0 → 6,1 nghìn tỷ). Phần này để xem "nếu xu hướng tiếp tục
+  thì lợi nhuận tới đâu", không phải dự báo bám thực tế; số năm hiện hành và năm sau (phần chạy theo quý) không đổi.
+- Giả định năm của các năm này trong kết quả (`assumptions`) là giá trị hiệu lực, có `basis.handoff` (mức xuất phát,
+  cách tính, trọng số từng năm).
+- `meta.model_version` = `"L1 v2.7.5"`. Không đổi cấu trúc request / response.
 
 ## v2.7.4 (so với v2.7.3)
 
@@ -118,7 +129,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.4/
+acbs_quick_model_v2.7.5/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -206,7 +217,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.4"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.5"`.
 - L1 phi tài chính và L1 bất động sản đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 

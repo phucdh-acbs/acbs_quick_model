@@ -624,6 +624,115 @@ def apply_targets(plan: Plan, tpl, resolved: dict, qvals: dict, a: dict, quarter
     return notes
 
 
+HANDOFF_BASIS = ("blend", "quarter_only", "revenue_components")  # default quý tính từ chuỗi quý thật
+
+
+def handoff_weight(j: int, hold_years: int, fade_years: int) -> float:
+    """Trọng số mức cuối phần quý cho năm thứ j (1, 2, …) của phần chạy theo năm: giữ nguyên hold_years năm đầu, rồi
+    giảm tuyến tính về 0 trong fade_years năm."""
+    if j <= hold_years:
+        return 1.0
+    return max(0.0, 1.0 - (j - hold_years) / float(fade_years)) if fade_years > 0 else 0.0
+
+
+def handoff_level(tpl, table: pd.DataFrame, y: str, aid: str, resolved: dict, i0: int,
+                  q_values: tuple) -> tuple[float | None, str]:
+    """Mức cả năm của năm quý cuối y (năm dự phóng trọn 4 quý), cùng định nghĩa với mục tiêu năm của template
+    (`targets`): luồng / số ngày / tăng trưởng dòng luồng / run-rate / số tiền tính ngược từ báo cáo quý; tỷ lệ trên
+    luồng = Σ tử / Σ mẫu (trừ phần cố định); tỷ lệ trên SỐ DƯ (open / close / avg) = bình quân 4 quý của tham số (tham
+    số quý mới là động lực áp lên số dư, tính ngược dễ méo khi số dư nhỏ); tăng trưởng số dư (`stock_growth`) = Q4 /
+    Q4 năm trước − 1; còn lại: bình quân 4 quý. Trả về (giá trị, cách lấy)."""
+    cfg = policy(tpl)
+    ho = cfg.get("handoff") or {}
+    last4 = [v for v in q_values[-4:] if v is not None]
+    mean4 = sum(last4) / 4.0 if len(last4) == 4 else None
+    allq = year_quarters(y)
+    prior = f"{int(y) - 1}Q4"
+    t = cfg["targets"].get(aid)
+    stock = (ho.get("stock_growth") or {}).get(aid)
+    try:
+        if stock:
+            a0, a1 = float(table.loc[stock, prior]), float(table.loc[stock, f"{y}Q4"])
+            return (a1 / a0 - 1.0 if a0 > 0 else None), "Q4 / Q4 năm trước − 1"
+        if t is None:
+            return mean4, "bình quân 4 quý"
+        kind = t["kind"]
+        if kind == "rate":
+            (base_kind, _), = t["base"].items()
+            if base_kind != "flow":
+                return mean4, "bình quân 4 quý (tỷ lệ trên số dư)"
+            num = float(_line(table, t["num"], allq).sum())
+            fixed = float(resolved[t["fixed"]].values[i0] or 0.0) if t.get("fixed") else 0.0
+            base = _base(t["base"], y, table)
+            return ((num - fixed) / base if base else None), "Σ tử / Σ mẫu của 4 quý"
+        if kind == "run_rate":
+            return float(_line(table, t["line"], allq).sum()) * 365.0 / year_days(y), "tổng 4 quý quy năm"
+        if kind == "amount":
+            return float(_line(table, t["line"], allq).sum()), "tổng 4 quý"
+        if kind == "days":
+            fy = float(_line(table, t["flow"], allq).sum())
+            return (float(table.loc[t["balance"], f"{y}Q4"]) / fy * 365.0 if fy else None), "số dư Q4 / luồng cả năm × 365"
+        if kind == "flow_growth":
+            sg, line = _signed(t["line"])
+            cur = float((sg * table.loc[line, allq].astype(float)).sum())
+            last = float((sg * table.loc[line, year_quarters(prior[:4])].astype(float)).sum())
+            return (cur / last - 1.0 if last > 0 else None), "tổng 4 quý / tổng 4 quý năm trước − 1"
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        pass
+    return mean4, "bình quân 4 quý"
+
+
+def apply_handoff(plan: Plan, tpl, resolved: dict, qvals: dict, qdefaults: dict, a: dict,
+                  table: pd.DataFrame) -> dict[str, AssumptionValue]:
+    """Năm t+2 trở đi (phần chạy theo năm, owner 2026-12-03, L1 v2.7.5): kịch bản XU HƯỚNG TIẾP DIỄN, không phải dự
+    báo bám thực tế (việc bắt kịp xu hướng do phần quý đảm nhận khi có quý mới). Giả định default lịch sử chạy theo quý
+    thật xuất phát từ mức cả năm L của năm quý cuối (handoff_level, đúng số tính ngược hiển thị cho năm đó):
+        x_j = w_j × L + (1 − w_j) × default năm_j,  w_j = handoff_weight(j, hold_years, fade_years)
+    j = 1 là năm đầu chạy theo năm. Ngoài khoảng hợp lệ của giả định: dùng bình quân 4 quý. Không áp cho số analyst
+    nhập, giả định annual_only / quarter_only (quarter_only đã giữ mức quý cuối). Sửa `a` tại chỗ (phần năm); trả về giá
+    trị năm mới (để hiển thị, giải thích) của các giả định đã đổi."""
+    cfg = policy(tpl)
+    ho = cfg.get("handoff") or {}
+    if not ho or not plan.annual or not plan.quarters:
+        return {}
+    hold, fade = int(ho.get("hold_years", 1)), int(ho.get("fade_years", 0))
+    y = str(fiscal_year(plan.quarters[-1]))
+    i0, nq = plan.year_index(y), len(plan.quarters)
+    out: dict[str, AssumptionValue] = {}
+    for aid, av in resolved.items():
+        qa = qvals.get(aid)
+        if (aid not in qdefaults or aid not in a or qa is None or av.source != "historical_default"
+                or aid in cfg["quarter_only"] or aid in cfg["annual_only"]
+                or qa.basis.get("quarterly") not in HANDOFF_BASIS):
+            continue
+        L, how = handoff_level(tpl, table, y, aid, resolved, i0, qa.values)
+        spec = tpl.specs.get(aid)
+        lo, hi = (getattr(spec, "valid_range", None) or (None, None)) if spec is not None else (None, None)
+        if L is None or not np.isfinite(L) or (lo is not None and L < lo) or (hi is not None and L > hi):
+            last4 = [v for v in qa.values[-4:] if v is not None]
+            L, how = (sum(last4) / 4.0 if len(last4) == 4 else None), "bình quân 4 quý (số tính ngược ngoài miền)"
+        if L is None:
+            continue
+        vals, per = list(av.values), {}
+        for j, yy in enumerate(plan.annual, 1):
+            k = plan.year_index(yy)
+            d = av.values[k]
+            if d is None:
+                continue
+            w = handoff_weight(j, hold, fade)
+            x = w * L + (1.0 - w) * d
+            a[aid][nq + j - 1] = x
+            vals[k] = x
+            per[yy] = {"weight": w, "default": d, "value": x}
+        if per:
+            note = (f"Năm sau phần quý (L1 v2.7.5, xu hướng tiếp diễn): x = w × mức cả năm {y} + (1 − w) × default năm; "
+                    f"mức {y} = {how}; w = 1 trong {hold} năm đầu rồi giảm tuyến tính về 0 trong {fade} năm.")
+            out[aid] = AssumptionValue(aid, tuple(vals), av.source,
+                                       {**av.basis, "handoff": {"year": y, "level": L, "how": how, "years": per},
+                                        "note_handoff": note}, av.override_reason)
+    return out
+
+
 def _line(table: pd.DataFrame, expr: str, cols) -> pd.Series:
     sg, line = _signed(expr)
     return sg * table.loc[line, list(cols)].astype(float)
@@ -748,5 +857,5 @@ def annual_table(h, plan: Plan, values: pd.DataFrame, origin_col: dict, template
     return pd.DataFrame(cols)
 
 
-__all__ = ["Plan", "make_plan", "quarter_defaults", "period_arrays", "apply_targets", "annual_table", "quarter_table",
+__all__ = ["Plan", "make_plan", "quarter_defaults", "period_arrays", "apply_targets", "apply_handoff", "annual_table", "quarter_table",
            "aggregate", "policy", "DEFAULT_LAMBDA", "DEFAULT_SPAN"]

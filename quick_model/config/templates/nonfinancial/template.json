@@ -1823,6 +1823,11 @@
       },
       "weight_by": "horizon",
       "den_weighted": true
+    },
+    "handoff": {
+      "description_vn": "L1 v2.7.5 (owner 2026-12-03): năm sau phần chạy theo quý (t+2 trở đi) là kịch bản XU HƯỚNG TIẾP DIỄN — nếu xu hướng hiện tại giữ nguyên thì lợi nhuận tới đâu; không nhằm bám thực tế (phần quý cập nhật khi có quý mới), backtest không đánh giá phần này. Giả định default lịch sử chạy theo quý thật (trừ annual_only, quarter_only, số analyst nhập) xuất phát từ mức cả năm L của năm quý cuối, cùng định nghĩa với targets (tính ngược từ báo cáo quý; tỷ lệ trên số dư = bình quân 4 quý tham số; ngoài khoảng hợp lệ = bình quân 4 quý): x_j = w_j × L + (1 − w_j) × default năm_j, w_j = 1 trong hold_years năm đầu rồi giảm tuyến tính về 0 trong fade_years năm. Thay phần neo năm của anchor (v2.6) ở các năm chạy theo năm. Một lượt tính lại cố định, không lặp.",
+      "hold_years": 1,
+      "fade_years": 4
     }
   }
 }

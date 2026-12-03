@@ -26,7 +26,7 @@ from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.7.4"
+MODEL_VERSION = "L1 v2.7.5"
 FAMILIES = ("nonfinancial", "bank", "real_estate")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "real_estate": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
@@ -204,8 +204,14 @@ def _assumption_frame(r: ForecastResult) -> pd.DataFrame:
     specs = get_template(r.template_id).specs
     periods = forecast_periods(r.scenario.origin, r.scenario.horizon)
     return pd.DataFrame([{"assumption_id": aid, "label": specs[aid].label_vn, "unit": specs[aid].unit,
-                          "source": v.source, "note": str(v.basis.get("note", "")), **dict(zip(periods, v.values))}
+                          "source": v.source, "note": _note(v), **dict(zip(periods, v.values))}
                          for aid, v in r.assumptions.items()])
+
+
+def _note(v) -> str:
+    """Ghi chú default năm; v2.7.5: kèm ghi chú năm sau phần quý (xu hướng tiếp diễn) nếu có."""
+    parts = [str(v.basis.get("note", "")), str(v.basis.get("note_handoff", ""))]
+    return " ".join(x for x in parts if x).strip()
 
 
 def _one_off_frame(h: History, r: ForecastResult) -> pd.DataFrame:
