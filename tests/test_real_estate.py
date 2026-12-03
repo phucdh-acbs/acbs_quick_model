@@ -87,7 +87,7 @@ def test_real_estate_sample_developer_runs_and_is_publishable():
 
 def test_ticker_family_routes_listed_tickers_to_nonfinancial(monkeypatch):  # v2.7.3 (L1 BĐS v1.1)
     tf = get_template("real_estate").ticker_family
-    assert tf == {"VHM": "nonfinancial", "VIC": "nonfinancial"}  # VHM, VIC chạy L1 phi tài chính
+    assert tf == {"VIC": "nonfinancial"}  # L1 BĐS v1.3: VHM về L1 BĐS; L1 trực tiếp của VIC (holding=False) là phi tài chính
     monkeypatch.setitem(tf, "NLG", "nonfinancial")  # kiểm cách định tuyến trên BCTC mẫu sẵn có
     routed = S.forecast("nlg", "real_estate", folder=NLG, years=2)
     plain = S.forecast("NLG", "nonfinancial", folder=NLG, years=2)

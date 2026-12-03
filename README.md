@@ -1,10 +1,25 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.5** (chốt 03/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.6** (chốt 03/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.6 (so với v2.7.5)
+
+- **Công ty mẹ có công ty con niêm yết (holding v1.0)**, khai báo ở `quick_model/config/holdings.json`; hiện tại VIC
+  (công ty con VHM 71,68%, VPL 81,68%, VEF 83,32%, VNB 65,33%). Dự phóng VIC = Σ mô hình L1 của công ty con có dữ liệu
+  + phần còn lại (VIC − công ty con, bình quân 8 quý). Chỉ trừ công ty con có dữ liệu, cùng quý công bố mới nhất với VIC
+  và đủ 8 quý thực tế; công ty con khác nằm trong phần còn lại (`meta.holding.excluded`, thông tin `HOLD-EXCL-01`).
+  Phương pháp: `docs/phuong_phap/thiet_ke_cong_ty_me.md`.
+- **Để trừ được công ty con, gửi BCTC của công ty con cùng request**: trong `statements` (bảng GBQ chứa dòng của cả
+  VIC, VHM, VPL, VEF, VNB; thư viện tự lọc theo mã) hoặc `service.forecast(..., sub_frames={"VHM": {...}})`.
+- Kết quả holding **chỉ có KQKD** (`meta.statements = ["IS"]`, cờ `holding_is_only`, `publishable = false`); chưa có
+  bảng cân đối, lưu chuyển tiền tệ hợp nhất. `meta.method = "holding"`; `components` có meta / status của từng công ty
+  con. Holding chưa nhận `overrides`. `service.forecast(..., holding=False)` chạy L1 trực tiếp như trước.
+- **VHM chạy L1 bất động sản** (L1 BĐS v1.3; trước đây chạy L1 phi tài chính qua `ticker_family`).
+- `meta.model_version` = `"L1 v2.7.6"`.
 
 ## v2.7.5 (so với v2.7.4)
 
@@ -129,7 +144,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.5/
+acbs_quick_model_v2.7.6/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -217,7 +232,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.5"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.6"`.
 - L1 phi tài chính và L1 bất động sản đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 

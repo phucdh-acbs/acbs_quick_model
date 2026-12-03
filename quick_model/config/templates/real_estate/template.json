@@ -1,16 +1,15 @@
 {
   "schema_version": "1.1",
   "template_id": "real_estate",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "extends": "nonfinancial",
   "family": "real_estate",
   "base_family": "nonfinancial",
   "ticker_family": {
-    "VHM": "nonfinancial",
     "VIC": "nonfinancial"
   },
   "label_vn": "Bất động sản (L1)",
-  "description_vn": "L1 BĐS v1.1 (v1.0 thư viện v2.7.2, owner 2026-12-02; v1.1 thư viện v2.7.3: VHM, VIC chạy L1 phi tài chính qua ticker_family, owner 2026-12-02): một mô hình cho mọi DN ngành BĐS (phát triển dự án, KCN / cho thuê). Kế thừa toàn bộ L1 phi tài chính (dòng, method, cân vay), chỉ đổi: doanh thu (hệ số nhân mức = ½ mô hình log + ½ mô hình theo mức trên tín hiệu người mua trả trước, tồn kho, hồi về trung bình), biên gộp (bình quân theo trọng số doanh thu), lãi suất vay quý (bỏ quan sát cũ hơn 4 quý). Spec: docs/L1_bat_dong_san.md.",
+  "description_vn": "L1 BĐS v1.3 (v1.0 thư viện v2.7.2, owner 2026-12-02; v1.1 thư viện v2.7.3: VHM, VIC chạy L1 phi tài chính qua ticker_family, owner 2026-12-02; v1.3 thư viện v2.7.6, owner 2026-12-03: VHM về L1 BĐS, VIC chạy holding (config/holdings.json), L1 trực tiếp của VIC vẫn là phi tài chính): một mô hình cho mọi DN ngành BĐS (phát triển dự án, KCN / cho thuê). Kế thừa toàn bộ L1 phi tài chính (dòng, method, cân vay), chỉ đổi: doanh thu (hệ số nhân mức = ½ mô hình log + ½ mô hình theo mức trên tín hiệu người mua trả trước, tồn kho, hồi về trung bình), biên gộp (bình quân theo trọng số doanh thu), lãi suất vay quý (bỏ quan sát cũ hơn 4 quý). Spec: docs/L1_bat_dong_san.md.",
   "assumptions": [
     {
       "assumption_id": "revenue_yoy_growth",

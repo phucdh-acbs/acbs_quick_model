@@ -26,7 +26,7 @@ from quick_model.families.base import ForecastResult, forecast_periods
 from quick_model.paths import CONFIG_DIR
 from quick_model.periods import FREQ_ANNUAL, FREQ_QUARTER
 
-MODEL_VERSION = "L1 v2.7.5"
+MODEL_VERSION = "L1 v2.7.6"
 FAMILIES = ("nonfinancial", "bank", "real_estate")  # template mặc định của nhóm trùng tên nhóm
 REQUIRED_TABLES = {"nonfinancial": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
                    "real_estate": ("INCOME_STATEMENT", "BALANCE_SHEET", "CASH_FLOW"),
@@ -226,16 +226,27 @@ def _one_off_frame(h: History, r: ForecastResult) -> pd.DataFrame:
 
 def forecast(ticker: str, family: str = "nonfinancial", *, frames: dict | None = None,
              folder: str | Path | None = None, years: int | None = None,
-             overrides: dict | None = None) -> ForecastOutput:
+             overrides: dict | None = None, sub_frames: dict | None = None, holding: bool = True) -> ForecastOutput:
     """Dự phóng một mã bằng L1: giả định tự tính từ lịch sử, khoản bất thường tự loại.
 
     years: số năm dự phóng từ năm gốc (năm có báo cáo cả năm mới nhất), mặc định 5. Engine chạy theo quý từ sau quý
            công bố mới nhất đến hết Q4 năm sau, rồi theo năm.
     overrides: {assumption_id: số (mọi năm) | list đủ số năm | {"2026": số}} do analyst/agent đặt, đơn vị engine;
                là mục tiêu cả năm.
+    sub_frames: {mã con: frames} cho mã công ty mẹ khai báo trong config/holdings.json (mặc định dùng `frames`).
+    holding: False = chạy L1 trực tiếp kể cả với mã công ty mẹ (so sánh, backtest). Mã công ty mẹ (holding v1.0,
+             docs/thiet_ke_cong_ty_me.md) trả quick_model.holding.HoldingOutput, chỉ KQKD.
     """
     _check_family(family)
     ticker = str(ticker).upper().strip()
+    if holding:
+        from quick_model.holding import forecast_holding, holding_spec
+        spec = holding_spec(ticker)
+        if spec is not None:
+            if overrides:
+                raise ServiceError(f"{ticker}: holding v1.0 chưa nhận override; dùng holding=False để chạy L1 trực tiếp")
+            return forecast_holding(spec, frames=frames, sub_frames=sub_frames, folder=folder, years=years,
+                                    requested=family)
     requested, family = family, _route_family(ticker, family)
     try:
         h = _load(ticker, family, frames, folder)
