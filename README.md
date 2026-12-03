@@ -1,10 +1,20 @@
 # ACBS Quick Model L1: thư viện và API dự phóng nhanh BCTC
 
-Phiên bản mô hình: **L1 v2.7.3** (chốt 02/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
+Phiên bản mô hình: **L1 v2.7.4** (chốt 03/12/2026). Gói này để team IT test và tích hợp vào luồng dự phóng tự động
 (sub-agent). Phòng Phân tích cung cấp thư viện và API. Luồng gọi, lịch chạy và truy vấn GBQ do IT quản lý.
 
 > Kết quả là dự phóng tự động từ lịch sử BCTC, **không phải khuyến nghị đầu tư**. Mọi đầu ra dùng đại trà phải kèm
 > ghi chú này (`meta.disclaimer`).
+
+## v2.7.4 (so với v2.7.3)
+
+- **Ngân hàng: lợi suất TS sinh lãi, chi phí vốn và phí dịch vụ / dư nợ theo quý = bình quân có trọng số 5 quý gần
+  nhất** (quý gần nhất trọng số 5, lùi dần về 1), bắt nhịp nhanh hơn khi các tỷ lệ này đổi hướng. Backtest 25 ngân hàng:
+  phí dịch vụ WAPE quý tới 30,3% → 25,6%, năm kế tiếp 40,1% → 36,5%; NII 9,2% → 9,1%; LNTT + LNST công ty mẹ gần như
+  không đổi. Lưu ý: khoản phí tăng vọt một lần được ngoại suy mạnh hơn trước.
+- Template có thống kê quý không hỗ trợ thì báo lỗi (trước đây lặng lẽ dùng EMA).
+- `meta.model_version` = `"L1 v2.7.4"`. Không đổi cấu trúc request / response; doanh nghiệp phi tài chính, bất động sản
+  không đổi kết quả.
 
 ## v2.7.3 (so với v2.7.2)
 
@@ -108,7 +118,7 @@ giữ trạng thái giữa các lần gọi.
 ## 2. Cấu trúc thư mục
 
 ```
-acbs_quick_model_v2.7.3/
+acbs_quick_model_v2.7.4/
 ├── README.md
 ├── pyproject.toml
 ├── quick_model/               engine + cấu hình mô hình (quick_model/config)
@@ -196,7 +206,7 @@ Tài liệu tương tác ở `http://localhost:8000/docs`.
 
 ## 6. Phiên bản và thay đổi
 
-- `meta.model_version` và `/health` đều trả `"L1 v2.7.3"`.
+- `meta.model_version` và `/health` đều trả `"L1 v2.7.4"`.
 - L1 phi tài chính và L1 bất động sản đã khóa. Nếu `quick_model/config` bị sửa, `tests/test_l1_frozen.py` sẽ báo lỗi.
 - Chỉ Phòng Phân tích được đổi phương pháp, và mỗi lần đổi đi kèm phiên bản mới. Team IT không sửa cấu hình mô hình.
 

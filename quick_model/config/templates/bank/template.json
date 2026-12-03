@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
   "template_id": "bank",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "family": "bank",
   "label_vn": "Ngân hàng (chung)",
-  "description_vn": "L1 chung cho ngân hàng (owner duyệt thiết kế 2026-11-17): cân BS bằng IS, không có LCTT. Default giả định = EMA 5 năm của tỷ lệ lịch sử, giữ một mức cho mọi kỳ; dự trữ NHNN 3%; LDR chỉ là trần; tiền gửi/vay liên ngân hàng tự động là dòng cân thanh khoản khai báo. v2.7.3 (owner 2026-12-02): lợi suất TS sinh lãi và chi phí vốn quý = TB 4 quý (thay EMA 8 quý); chi phí tín dụng năm hội tụ từ năm gần nhất về EMA 5 năm; CIR năm = năm gần nhất.",
+  "description_vn": "L1 chung cho ngân hàng (owner duyệt thiết kế 2026-11-17): cân BS bằng IS, không có LCTT. Default giả định = EMA 5 năm của tỷ lệ lịch sử, giữ một mức cho mọi kỳ; dự trữ NHNN 3%; LDR chỉ là trần; tiền gửi/vay liên ngân hàng tự động là dòng cân thanh khoản khai báo. v2.7.3 (owner 2026-12-02): lợi suất TS sinh lãi và chi phí vốn quý = TB 4 quý (thay EMA 8 quý); chi phí tín dụng năm hội tụ từ năm gần nhất về EMA 5 năm; CIR năm = năm gần nhất. v2.7.4 (owner 2026-12-03): lợi suất TS sinh lãi, chi phí vốn và phí dịch vụ / dư nợ quý = bình quân trọng số 5 quý (quý gần nhất 5, lùi dần về 1), không gộp giá trị năm.",
   "frequencies": {
     "implemented": [
       "annual"
@@ -633,7 +633,7 @@
         0.0,
         1.0
       ],
-      "default_policy": "Giá trị kỳ liền trước (kỳ gốc), giữ cho mọi kỳ dự phóng (owner 2026-11-17, thay EMA5).",
+      "default_policy": "Giá trị kỳ liền trước (kỳ gốc), giữ cho mọi kỳ dự phóng (owner 2026-11-17, thay EMA5). Quý (v2.7.4): bình quân trọng số 5 quý gần nhất (5, 4, 3, 2, 1).",
       "default": {
         "type": "history",
         "metric": "yield_iea",
@@ -649,7 +649,7 @@
         0.0,
         1.0
       ],
-      "default_policy": "Giá trị kỳ liền trước (kỳ gốc), giữ cho mọi kỳ dự phóng (owner 2026-11-17, thay EMA5).",
+      "default_policy": "Giá trị kỳ liền trước (kỳ gốc), giữ cho mọi kỳ dự phóng (owner 2026-11-17, thay EMA5). Quý (v2.7.4): bình quân trọng số 5 quý gần nhất (5, 4, 3, 2, 1).",
       "default": {
         "type": "history",
         "metric": "cost_of_funds",
@@ -665,7 +665,7 @@
         null,
         null
       ],
-      "default_policy": "EMA 5 năm cuốn chiếu (owner 2026-11-18): mỗi kỳ dự phóng = EMA span 5 của cửa sổ 10 năm gồm cả giá trị đã dự phóng các kỳ trước.",
+      "default_policy": "EMA 5 năm cuốn chiếu (owner 2026-11-18): mỗi kỳ dự phóng = EMA span 5 của cửa sổ 10 năm gồm cả giá trị đã dự phóng các kỳ trước. Quý (v2.7.4): bình quân trọng số 5 quý gần nhất (5, 4, 3, 2, 1), không gộp giá trị năm.",
       "default": {
         "type": "history",
         "metric": "fee_to_loans",
@@ -937,13 +937,18 @@
     ],
     "quarter_stats": {
       "yield_iea": {
-        "stat": "mean",
-        "window": 4,
+        "stat": "wmean",
+        "window": 5,
         "lambda": 1.0
       },
       "cost_of_funds": {
-        "stat": "mean",
-        "window": 4,
+        "stat": "wmean",
+        "window": 5,
+        "lambda": 1.0
+      },
+      "fee_to_loans": {
+        "stat": "wmean",
+        "window": 5,
         "lambda": 1.0
       },
       "credit_cost": {

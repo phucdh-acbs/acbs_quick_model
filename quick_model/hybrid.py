@@ -113,6 +113,9 @@ def make_plan(h, origin: str, horizon: int) -> Plan:
 
 # ---------------------------------------------------------------- giả định theo kỳ
 
+QUARTER_STATS = {"ema", "ttm_momentum", "median", "mean", "wmean"}  # wmean (v2.7.4): trọng số tuyến tính, quý gần nhất cao nhất
+
+
 def policy(tpl) -> dict:
     cfg = dict(getattr(tpl, "quarterly_engine", {}) or {})
     cfg.setdefault("lambda", DEFAULT_LAMBDA)
@@ -121,9 +124,12 @@ def policy(tpl) -> dict:
     cfg["annual_only"] = set(cfg.get("annual_only", ()))
     cfg["quarter_only"] = set(cfg.get("quarter_only", ()))  # λ = 1: từ quý đi lên năm (ngân hàng: AEY, COF)
     # v2.5: EMA quý có trọng số cho chỉ số khai báo cặp tử số/mẫu số; thống kê quý riêng theo giả định
-    # (ttm_momentum, median, mean; kèm window, phi, lambda)
+    # (ttm_momentum, median, mean, wmean; kèm window, phi, lambda)
     cfg["weighted_ema"] = bool(cfg.get("weighted_ema", False))
     cfg["quarter_stats"] = dict(cfg.get("quarter_stats", {}))
+    bad = {a: s.get("stat") for a, s in cfg["quarter_stats"].items() if s.get("stat", "ema") not in QUARTER_STATS}
+    if bad:  # tên thống kê sai không được lặng lẽ thành EMA
+        raise ValueError(f"quarter_stats: thống kê quý không hỗ trợ {bad}; chọn trong {sorted(QUARTER_STATS)}")
     # v2.6: neo default quý về cùng quý năm trước, trọng số theo số quý còn lại của năm (anchor_weight)
     cfg["anchor"] = dict(cfg.get("anchor", {}) or {})
     cfg.setdefault("targets", {})
@@ -325,6 +331,9 @@ def quarter_defaults(h, plan: Plan, tpl, family, annual: dict[str, AssumptionVal
                 e = float(pd.Series(chain[-win:]).median())
             elif stat == "mean":
                 e = float(pd.Series(chain[-win:]).mean())
+            elif stat == "wmean":  # bình quân trọng số tuyến tính: quý gần nhất win, lùi dần về 1
+                c = chain[-win:]
+                e = sum((i + 1) * v for i, v in enumerate(c)) / sum(range(1, len(c) + 1))
             elif pair is not None:  # EMA có trọng số: EMA tử số / EMA mẫu số
                 e = _ema(cn, span) / _ema(cd, span)
             else:
@@ -345,7 +354,8 @@ def quarter_defaults(h, plan: Plan, tpl, family, annual: dict[str, AssumptionVal
                     cd.append(d_bar)
         what = ("số quý liền trước" if short else
                 {"ttm_momentum": f"TTM {win} quý (Σ tử số / Σ mẫu số) + {float(st.get('phi', 0.25)):g} × (quý gần nhất − TTM)",
-                 "median": f"trung vị {win} quý", "mean": f"bình quân {win} quý"}.get(stat)
+                 "median": f"trung vị {win} quý", "mean": f"bình quân {win} quý",
+                 "wmean": f"bình quân trọng số {win} quý (quý gần nhất {win}, lùi dần về 1)"}.get(stat)
                 or (f"EMA {span:g} quý có trọng số (EMA tử số / EMA mẫu số)" if pair is not None else f"EMA {span:g} quý"))
         basis = {**av.basis, "quarterly": "quarter_only" if lam_a == 1.0 else "blend", "lambda": lam_a,
                  "ema_span_quarters": span, "per_quarter": per, "short_history_q": short, "what_q": what,
